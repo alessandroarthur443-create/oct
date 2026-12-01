@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1350px;overflow:hidden}
+body{font-family:'Montserrat',sans-serif;color:#fff;position:relative;
+  background:linear-gradient(150deg,#1d22ff 0%,#5b1dff 38%,#b316ff 66%,#ff2e8a 100%)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px)}
+.b1{width:520px;height:520px;left:-160px;top:600px;background:#00e5ff;opacity:.55}
+.b2{width:480px;height:480px;right:-140px;top:-120px;background:#ffd400;opacity:.5}
+.b3{width:420px;height:420px;right:60px;bottom:120px;background:#ff2e8a;opacity:.6}
+/* concentric rings behind phone */
+.rings{position:absolute;left:600px;top:790px;width:0;height:0}
+.rings i{position:absolute;border:2px solid rgba(255,255,255,.16);border-radius:50%;transform:translate(-50%,-50%)}
+/* dotted texture */
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1.5px,transparent 1.6px);background-size:30px 30px;
+  mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 60%,transparent 90%)}
+
+/* HEADLINE (left aligned, editorial) */
+.head{position:absolute;top:64px;left:70px;right:70px}
+.chip{display:inline-flex;align-items:center;gap:12px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.4);
+  padding:10px 22px 10px 12px;border-radius:999px;font-size:22px;font-weight:700;letter-spacing:2px}
+.chip b{background:#FFE600;color:#2a0a6b;padding:6px 14px;border-radius:999px;font-size:18px;letter-spacing:2px}
+h1{margin-top:26px;text-transform:uppercase;font-weight:900;line-height:.9;letter-spacing:-3px}
+h1 .a{display:block;font-size:128px;color:#FFE600;text-shadow:0 8px 0 #2a0a6b}
+h1 .b{display:block;font-size:76px;margin-top:16px;letter-spacing:-2px}
+h1 .b span{background:#fff;color:#5b1dff;padding:0 18px 4px;border-radius:14px;box-shadow:8px 8px 0 #2a0a6b}
+h1 .c{display:block;font-size:76px;margin-top:14px;letter-spacing:-2px;color:#fff}
+h1 .c u{text-decoration:none;color:#00F5D4}
+h1 .c small{font-size:40px;letter-spacing:1px;background:#00F5D4;color:#2a0a6b;padding:6px 16px 8px;border-radius:12px;vertical-align:middle;position:relative;top:-8px}
+
+/* 3D STAGE */
+.stage{position:absolute;left:0;top:470px;width:1080px;height:640px;perspective:1300px;perspective-origin:55% 40%}
+.world{position:absolute;inset:0;transform-style:preserve-3d}
+.phoneWrap{position:absolute;left:395px;top:20px;width:290px;height:590px;transform-style:preserve-3d;transform:rotateY(-14deg) rotateX(8deg) rotateZ(2deg)}
+.phone{position:absolute;inset:0;border-radius:52px;background:#0d0a1f;padding:14px;
+  box-shadow:0 0 0 3px #3a2f6b, 0 50px 90px rgba(10,0,50,.6), inset 0 0 0 2px #241b4a}
+.screen{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;
+  background:linear-gradient(180deg,#ffffff 0%,#f1ecff 100%);color:#1b1040;padding:58px 24px 24px}
+.notch{position:absolute;top:14px;left:50%;width:96px;height:26px;margin-left:-48px;background:#0d0a1f;border-radius:20px}
+.scr-t{font-size:15px;font-weight:700;color:#7a6aa8;letter-spacing:1px}
+.scr-h{font-size:27px;font-weight:900;margin-top:6px;line-height:1.05}
+.check{width:120px;height:120px;border-radius:50%;margin:34px auto 20px;background:linear-gradient(135deg,#00e08a,#00b86b);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 14px rgba(0,224,138,.18),0 14px 30px rgba(0,180,100,.4)}
+.check svg{width:62px;height:62px}
+.scr-ok{text-align:center;font-size:24px;font-weight:900}
+.scr-s{text-align:center;font-size:15px;font-weight:600;color:#7a6aa8;margin-top:6px}
+.bar{height:12px;border-radius:8px;background:#e4dcff;margin-top:26px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#5b1dff,#ff2e8a)}
+.btn{margin-top:26px;height:56px;border-radius:16px;background:#5b1dff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+
+/* floating notification cards (pop out of screen) */
+.note{position:absolute;display:flex;align-items:center;gap:14px;background:#fff;color:#1b1040;border-radius:22px;padding:16px 22px 16px 16px;
+  box-shadow:0 30px 60px rgba(20,0,70,.45)}
+.note .ni{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:none}
+.note .ni svg{width:30px;height:30px}
+.note p{font-size:20px;font-weight:900;line-height:1.1}
+.note p span{display:block;font-size:15px;font-weight:600;color:#7a6aa8}
+.n1{left:655px;top:40px;transform:translateZ(160px) rotateY(-14deg) rotateZ(-3deg)}
+.n1 .ni{background:#00c97a}
+.n2{left:70px;top:420px;transform:translateZ(200px) rotateY(-18deg) rotateZ(3deg)}
+.n2 .ni{background:#5b1dff}
+
+/* app tiles floating in depth (left column arc) */
+.app{position:absolute;border-radius:24%;display:flex;align-items:center;justify-content:center;font-weight:900;
+  box-shadow:0 26px 46px rgba(20,0,70,.5), inset 0 -6px 0 rgba(0,0,0,.18)}
+.app:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%)}
+.u{left:105px;top:215px;width:160px;height:160px;background:#000;color:#fff;font-size:52px;letter-spacing:-2px;transform:translateZ(120px) rotateY(24deg) rotateX(-6deg)}
+.n99{left:285px;top:320px;width:150px;height:150px;background:#FFDD00;color:#111;font-size:80px;letter-spacing:-4px;transform:translateZ(40px) rotateY(20deg) rotateX(6deg)}
+.id{left:120px;top:425px;width:150px;height:150px;background:#C1F11D;color:#141414;font-size:32px;letter-spacing:-1px;transform:translateZ(80px) rotateY(26deg) rotateX(8deg)}
+.ifd{left:850px;top:110px;width:150px;height:150px;background:#EA1D2C;color:#fff;font-size:42px;letter-spacing:-1px;transform:translateZ(60px) rotateY(-26deg) rotateX(-4deg)}
+
+
+/* PEOPLE CARDS */
+.card{position:absolute;width:320px;height:285px;border-radius:36px;overflow:visible;
+  box-shadow:0 40px 70px rgba(20,0,70,.5), inset 0 2px 0 rgba(255,255,255,.5)}
+.card .bg{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+.card .bg:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%)}
+.card .illu{position:absolute;left:4px;right:4px;bottom:16px;width:322px}
+.card .lbl{position:absolute;left:22px;top:20px;background:#fff;color:#1b1040;font-weight:900;font-size:20px;letter-spacing:2px;padding:8px 16px;border-radius:999px}
+.moto{left:40px;top:20px;transform:translateZ(20px) rotateY(20deg) rotateZ(-2deg)}
+.moto .bg{background:radial-gradient(circle at 70% 20%,#ffb36b,#ff4d6d 55%,#d6157a)}
+.carro{right:40px;top:235px;transform:translateZ(20px) rotateY(-20deg) rotateZ(2deg)}
+.carro .lbl{left:auto;right:22px}
+.carro .bg{background:radial-gradient(circle at 30% 20%,#7af7ff,#1e9bff 55%,#2a3bff)}
+.mini{position:absolute;width:86px;height:86px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-weight:900;
+  box-shadow:0 16px 30px rgba(20,0,70,.5), 0 0 0 4px rgba(255,255,255,.9)}
+.m1{left:300px;top:-6px;background:#EA1D2C;color:#fff;font-size:24px;transform:translateZ(110px) rotateZ(8deg)}
+.m2{left:262px;top:250px;background:#FFDD00;color:#111;font-size:44px;letter-spacing:-3px;transform:translateZ(110px) rotateZ(-8deg)}
+.m3{right:310px;top:205px;background:#000;color:#fff;font-size:26px;letter-spacing:-1px;transform:translateZ(110px) rotateZ(-8deg)}
+.m4{right:262px;top:462px;background:#C1F11D;color:#141414;font-size:19px;transform:translateZ(110px) rotateZ(7deg)}
+.m5{right:150px;top:545px;background:#FFDD00;color:#111;font-size:44px;letter-spacing:-3px;transform:translateZ(50px) rotateZ(-6deg)}
+
+/* BOTTOM */
+.perks{position:absolute;left:70px;right:70px;top:1110px;display:flex;justify-content:space-between}
+.perks div{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:800}
+.perks svg{width:30px;height:30px;flex:none}
+.cta{position:absolute;left:70px;right:70px;bottom:52px;height:112px;border-radius:30px;background:#FFE600;color:#2a0a6b;
+  display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 48px;
+  box-shadow:10px 10px 0 #2a0a6b}
+.cta b{font-size:46px;font-weight:900;text-transform:uppercase;letter-spacing:.5px}
+.cta .go{width:80px;height:80px;border-radius:22px;background:#2a0a6b;display:flex;align-items:center;justify-content:center}
+.cta .go svg{width:40px;height:40px}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<div class="dots"></div>
+<div class="rings"><i style="width:520px;height:520px"></i><i style="width:740px;height:740px"></i><i style="width:960px;height:960px"></i></div>
+
+<div class="head">
+  <div class="chip"><b>NOVO</b>CRÉDITO PARA QUEM RODA</div>
+  <h1>
+    <span class="a">Empréstimo</span>
+    <span class="b"><span>para motoristas</span></span>
+    <span class="c">e <u>motoboys</u> <small>de app</small></span>
+  </h1>
+</div>
+
+<div class="stage"><div class="world">
+  <div class="card moto"><div class="bg"></div><svg viewBox="0 0 360 260" class="illu">
+<defs>
+ <linearGradient id="mb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#e0162b"/></linearGradient>
+ <linearGradient id="mj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3bff"/><stop offset="1" stop-color="#1e1290"/></linearGradient>
+ <radialGradient id="mh" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff9b0"/><stop offset=".35" stop-color="#ffe100"/><stop offset="1" stop-color="#e09400"/></radialGradient>
+ <linearGradient id="mx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e28f"/><stop offset="1" stop-color="#00995a"/></linearGradient>
+ <radialGradient id="rim" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9a96b0"/></radialGradient>
+</defs>
+<ellipse cx="185" cy="250" rx="160" ry="9" fill="#000" opacity=".28"/>
+<g><circle cx="85" cy="205" r="44" fill="#14102a"/><circle cx="85" cy="205" r="27" fill="url(#rim)"/><circle cx="85" cy="205" r="9" fill="#4a4560"/></g>
+<g><circle cx="288" cy="205" r="44" fill="#14102a"/><circle cx="288" cy="205" r="27" fill="url(#rim)"/><circle cx="288" cy="205" r="9" fill="#4a4560"/></g>
+<path d="M85 205 L160 182" stroke="#3a3550" stroke-width="11" stroke-linecap="round"/>
+<rect x="140" y="165" width="74" height="40" rx="12" fill="#4a4560"/>
+<rect x="148" y="172" width="22" height="26" rx="5" fill="#6d6888"/>
+<path d="M288 205 L266 118" stroke="#9c98b4" stroke-width="10" stroke-linecap="round"/>
+<path d="M92 172 Q108 138 168 138 L236 138 Q262 118 280 116 L304 124 Q310 150 288 164 L252 175 Q210 190 150 188 Z" fill="url(#mb)"/>
+<path d="M120 150 Q160 142 230 146" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="304" cy="132" rx="9" ry="12" fill="#fff6b0"/>
+<path d="M126 138 Q160 124 214 130 L214 141 L126 144 Z" fill="#1b1730"/>
+<rect x="44" y="64" width="98" height="84" rx="14" fill="url(#mx)"/>
+<rect x="44" y="64" width="98" height="20" rx="10" fill="#5cf5b3" opacity=".8"/>
+<rect x="60" y="100" width="66" height="10" rx="5" fill="#fff" opacity=".85"/>
+<path d="M176 128 L222 148 L206 184" stroke="#1d2a66" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<ellipse cx="212" cy="188" rx="18" ry="9" fill="#14102a"/>
+<path d="M146 132 Q150 84 200 70 Q224 68 228 88 Q210 108 194 138 Z" fill="url(#mj)"/>
+<path d="M162 112 Q172 90 196 80" stroke="#7d72ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M212 84 L256 104" stroke="#2c1eb0" stroke-width="17" stroke-linecap="round"/>
+<path d="M262 112 L250 96" stroke="#1b1730" stroke-width="7" stroke-linecap="round"/>
+<circle cx="257" cy="104" r="9" fill="#1b1730"/>
+<circle cx="220" cy="48" r="31" fill="url(#mh)"/>
+<path d="M226 34 Q254 38 251 60 Q238 66 224 58 Z" fill="#1b1730"/>
+<path d="M232 40 Q244 42 246 50" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg><span class="lbl">MOTOBOY</span></div>
+  <div class="card carro"><div class="bg"></div><svg viewBox="0 0 380 240" class="illu">
+<defs>
+ <linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff38a"/><stop offset=".4" stop-color="#ffd400"/><stop offset="1" stop-color="#f29a00"/></linearGradient>
+ <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9f6ff"/><stop offset="1" stop-color="#7cc8ff"/></linearGradient>
+ <radialGradient id="rim2" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9a96b0"/></radialGradient>
+ <clipPath id="fw"><path d="M116 126 Q140 98 188 96 L198 96 L198 126 Z"/></clipPath>
+</defs>
+<ellipse cx="190" cy="230" rx="175" ry="9" fill="#000" opacity=".28"/>
+<path d="M18 172 Q18 140 60 132 L108 126 Q140 90 190 86 L262 86 Q302 88 324 124 L352 132 Q370 140 366 172 Z" fill="url(#cb)"/>
+<path d="M116 126 Q140 98 188 96 L198 96 L198 126 Z" fill="url(#cg)"/>
+<g clip-path="url(#fw)">
+ <path d="M150 126 Q152 112 170 110 Q190 110 194 126 Z" fill="#ff2e8a"/>
+ <circle cx="170" cy="102" r="11" fill="#b9784a"/>
+ <path d="M159 100 Q160 88 172 88 Q182 88 182 98 Q172 94 159 100 Z" fill="#2a1a10"/>
+ <circle cx="161" cy="103" r="2" fill="#2a1a10"/>
+ <path d="M146 112 Q140 118 146 124" stroke="#1b1730" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M162 118 L148 118" stroke="#b9784a" stroke-width="6" stroke-linecap="round"/>
+</g>
+<path d="M208 96 L258 96 Q290 98 308 126 L208 126 Z" fill="url(#cg)"/>
+<path d="M122 122 Q140 104 170 100" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>
+<rect x="198" y="92" width="10" height="36" fill="#e8a400"/>
+<path d="M30 150 L352 150" stroke="#fff" stroke-opacity=".5" stroke-width="4"/>
+<path d="M200 130 L200 168" stroke="#c98600" stroke-width="3"/>
+<rect x="166" y="138" width="22" height="6" rx="3" fill="#c98600"/>
+<rect x="216" y="138" width="22" height="6" rx="3" fill="#c98600"/>
+<ellipse cx="26" cy="148" rx="9" ry="7" fill="#fffbe0"/>
+<rect x="352" y="140" width="12" height="10" rx="3" fill="#ff2e2e"/>
+<g><circle cx="92" cy="176" r="34" fill="#14102a"/><circle cx="92" cy="176" r="20" fill="url(#rim2)"/><circle cx="92" cy="176" r="7" fill="#4a4560"/></g>
+<g><circle cx="292" cy="176" r="34" fill="#14102a"/><circle cx="292" cy="176" r="20" fill="url(#rim2)"/><circle cx="292" cy="176" r="7" fill="#4a4560"/></g>
+</svg><span class="lbl">MOTORISTA</span></div>
+  <div class="mini m1">iFood</div><div class="mini m2">99</div><div class="mini m3">Uber</div><div class="mini m4">inDrive</div>
+
+  <div class="phoneWrap">
+    <div class="phone"><div class="screen">
+      <div class="notch"></div>
+      <div class="scr-t">SEU CRÉDITO</div>
+      <div class="scr-h">Olá,<br>parceiro!</div>
+      <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <div class="scr-ok">Crédito aprovado!</div>
+      <div class="scr-s">Análise concluída</div>
+      <div class="bar"><i></i></div>
+      <div class="btn">Receber via PIX</div>
+    </div></div>
+  </div>
+
+  <div class="note n1"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.6"/></svg></span><p>PIX recebido<span>Dinheiro na sua conta</span></p></div>
+  <div class="note n2"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span><p>Aprovação rápida<span>100% online</span></p></div>
+</div></div>
+
+<div class="perks">
+  <div><svg viewBox="0 0 24 24" fill="none" stroke="#FFE600" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sem burocracia</div>
+  <div><svg viewBox="0 0 24 24" fill="none" stroke="#FFE600" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Parcelas flexíveis</div>
+  <div><svg viewBox="0 0 24 24" fill="none" stroke="#FFE600" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Dinheiro via PIX</div>
+</div>
+
+<div class="cta"><b>Simule agora</b>
+  <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="#FFE600" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+</div>
+</body>
+</html>
