@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RodaCred — Empréstimos para Motoristas de Aplicativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#040A18; --bg2:#0A1630; --ice:#7DE3FF; --sky:#22C3FF; --electric:#00E0FF;
+    --deep:#0B5CFF; --text:#EAF6FF; --muted:#8AA4C4; --line:rgba(125,227,255,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+  body::before{content:"";position:absolute;min-height:100%;inset:0;z-index:-2;
+    background:
+      radial-gradient(60vw 60vw at 85% -10%, rgba(34,195,255,.28), transparent 60%),
+      radial-gradient(50vw 50vw at -10% 60%, rgba(11,92,255,.25), transparent 60%),
+      linear-gradient(180deg,var(--bg),#020611 80%);}
+  body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.35;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:64px 64px;mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 70%)}
+
+  /* NAV */
+  nav{display:flex;justify-content:space-between;align-items:center;padding:28px 6vw}
+  .logo{font-family:Sora;font-weight:800;font-size:22px;letter-spacing:-.5px;display:flex;gap:10px;align-items:center}
+  .logo i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;
+    background:conic-gradient(from 200deg,var(--electric),var(--deep),var(--electric));color:#020611;font-size:18px;
+    box-shadow:0 0 24px rgba(0,224,255,.55)}
+  .logo b{color:var(--ice)}
+  nav ul{display:flex;gap:34px;list-style:none;color:var(--muted);font-size:14px;font-weight:500}
+  .btn{border:0;cursor:pointer;font:600 15px Inter;padding:14px 26px;border-radius:14px;color:#02101F;
+    background:linear-gradient(135deg,var(--ice),var(--sky));box-shadow:0 10px 40px -8px rgba(34,195,255,.7)}
+  .btn.ghost{background:transparent;color:var(--ice);border:1px solid var(--line);box-shadow:none}
+
+  /* HERO */
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 6vw 80px;min-height:78vh}
+  .tag{display:inline-flex;gap:8px;align-items:center;padding:8px 16px;border-radius:99px;font-size:13px;font-weight:600;
+    color:var(--ice);background:rgba(34,195,255,.08);border:1px solid var(--line);margin-bottom:28px}
+  .tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--electric);box-shadow:0 0 12px var(--electric)}
+  h1{font-family:Sora;font-weight:800;line-height:.95;letter-spacing:-2px;font-size:clamp(46px,6.6vw,104px);text-transform:uppercase}
+  h1 .glow{display:block;background:linear-gradient(100deg,#fff 0%,var(--ice) 35%,var(--electric) 60%,var(--deep) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(0,224,255,.35))}
+  h1 .outline{display:block;color:transparent;-webkit-text-stroke:2px var(--ice);font-size:.62em;letter-spacing:0;margin:10px 0}
+  h1 .bar{display:inline-block;background:var(--ice);color:var(--bg);padding:0 .18em;border-radius:.12em;
+    transform:perspective(600px) rotateX(12deg) rotateZ(-2deg);box-shadow:0 20px 60px -10px rgba(125,227,255,.6)}
+  .lead{color:var(--muted);font-size:19px;line-height:1.6;max-width:540px;margin:30px 0 36px}
+  .lead strong{color:var(--text)}
+  .ctas{display:flex;gap:14px;flex-wrap:wrap}
+  .stats{display:flex;gap:40px;margin-top:48px}
+  .stats div b{display:block;font-family:Sora;font-size:30px;color:var(--ice)}
+  .stats div span{font-size:13px;color:var(--muted)}
+
+  /* 3D CARD STACK */
+  .stage{perspective:1400px;height:560px;display:grid;place-items:center}
+  .stack{position:relative;width:340px;height:440px;transform-style:preserve-3d;
+    transform:rotateX(18deg) rotateY(-24deg) rotateZ(4deg);animation:float 7s ease-in-out infinite}
+  @keyframes float{50%{transform:rotateX(12deg) rotateY(-14deg) rotateZ(2deg) translateY(-14px)}}
+  .card{position:absolute;inset:0;border-radius:28px;padding:30px;border:1px solid rgba(125,227,255,.25);
+    background:linear-gradient(160deg,rgba(20,44,88,.95),rgba(6,14,32,.98));backdrop-filter:blur(6px)}
+  .card.b3{transform:translateZ(-120px) translateX(60px) translateY(40px);opacity:.35}
+  .card.b2{transform:translateZ(-60px) translateX(30px) translateY(20px);opacity:.6}
+  .card.main{transform:translateZ(0);box-shadow:0 50px 120px -30px rgba(0,224,255,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+  .card small{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:2px}
+  .amount{font-family:Sora;font-weight:800;font-size:52px;margin:10px 0 4px;color:#fff}
+  .amount span{font-size:22px;color:var(--ice);vertical-align:top}
+  .range{height:8px;border-radius:9px;background:rgba(125,227,255,.15);margin:26px 0 10px;position:relative}
+  .range::after{content:"";position:absolute;inset:0 38% 0 0;border-radius:9px;background:linear-gradient(90deg,var(--deep),var(--electric))}
+  .range::before{content:"";position:absolute;left:62%;top:50%;width:22px;height:22px;border-radius:50%;background:#fff;
+    transform:translate(-50%,-50%);box-shadow:0 0 0 6px rgba(0,224,255,.3)}
+  .rows{margin-top:26px;display:grid;gap:14px}
+  .rows div{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);padding-bottom:12px;border-bottom:1px dashed var(--line)}
+  .rows b{color:var(--text)}
+  .approved{position:absolute;right:-40px;top:-30px;transform:translateZ(80px) rotateZ(8deg);background:var(--ice);color:var(--bg);
+    font:800 14px Sora;padding:12px 18px;border-radius:14px;box-shadow:0 20px 50px -10px rgba(125,227,255,.8)}
+  .chip{position:absolute;left:-50px;bottom:40px;transform:translateZ(110px);background:#06122A;border:1px solid var(--line);
+    padding:14px 18px;border-radius:16px;font-size:13px;display:flex;gap:10px;align-items:center;box-shadow:0 30px 60px -20px #000}
+  .chip i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--electric),var(--deep));display:grid;place-items:center;font-style:normal}
+
+  /* APPS 3D RING */
+  .apps{padding:90px 0 140px;text-align:center;position:relative}
+  .apps h2{font-family:Sora;font-weight:800;font-size:clamp(30px,4vw,56px);letter-spacing:-1px;text-transform:uppercase}
+  .apps h2 em{font-style:normal;color:var(--ice)}
+  .apps p.sub{color:var(--muted);margin:16px auto 0;max-width:620px;font-size:17px}
+  .ring-stage{perspective:1600px;height:520px;margin-top:40px;display:grid;place-items:center}
+  .ring{position:relative;width:200px;height:230px;transform-style:preserve-3d;transform:rotateX(-10deg);animation:spin 36s linear infinite}
+  @keyframes spin{to{transform:rotateX(-10deg) rotateY(-360deg)}}
+  .slot{position:absolute;inset:0;transform-style:preserve-3d}
+  .tile{position:absolute;inset:0;backface-visibility:hidden;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:linear-gradient(165deg,rgba(28,62,120,.92),rgba(5,12,28,.96));border:1px solid rgba(125,227,255,.3);
+    box-shadow:0 30px 60px -25px rgba(0,224,255,.6),inset 0 1px 0 rgba(255,255,255,.15)}
+  .tile .mono{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;font:800 26px Sora;color:#02101F;
+    background:linear-gradient(135deg,#fff,var(--ice) 45%,var(--sky));box-shadow:0 0 30px rgba(125,227,255,.5)}
+  .tile b{font-family:Sora;font-size:20px}
+  .tile span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px}
+  .floor{position:absolute;left:50%;bottom:30px;width:900px;height:160px;transform:translateX(-50%);
+    background:radial-gradient(ellipse,rgba(0,224,255,.35),transparent 65%);filter:blur(20px);z-index:-1}
+
+  .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:980px;margin:90px auto 0;position:relative;z-index:2;padding:0 6vw}
+  .grid span{padding:12px 20px;border-radius:99px;border:1px solid var(--line);background:rgba(34,195,255,.06);
+    font:600 15px Sora;color:var(--text)}
+  .grid span::before{content:"●";color:var(--electric);margin-right:8px;font-size:10px;vertical-align:middle}
+
+  /* STEPS */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:0 6vw 110px;perspective:1200px}
+  .step{padding:34px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(14,32,66,.8),rgba(4,10,24,.9));
+    transform:rotateX(8deg);transition:.4s}
+  .step:hover{transform:rotateX(0) translateZ(30px);border-color:var(--ice)}
+  .step .n{font:800 46px Sora;color:transparent;-webkit-text-stroke:1.5px var(--ice)}
+  .step h3{font-family:Sora;font-size:21px;margin:14px 0 10px}
+  .step p{color:var(--muted);line-height:1.6;font-size:15px}
+
+  /* FINAL BAND */
+  .band{margin:0 6vw 80px;border-radius:36px;padding:70px 6vw;position:relative;overflow:hidden;text-align:center;
+    background:linear-gradient(120deg,var(--ice),var(--sky) 45%,var(--deep));color:#02101F}
+  .band h2{font-family:Sora;font-weight:800;font-size:clamp(32px,5vw,72px);line-height:1;text-transform:uppercase;letter-spacing:-1.5px}
+  .band p{margin:20px 0 34px;font-size:18px;font-weight:500}
+  .band .btn{background:#02101F;color:var(--ice);box-shadow:0 20px 50px -10px rgba(2,16,31,.7)}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:0 6vw 40px;line-height:1.7}
+
+  @media (max-width:960px){
+    .hero{grid-template-columns:1fr}.stage{height:480px}nav ul{display:none}
+    .steps{grid-template-columns:1fr}.stats{gap:24px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><i>➜</i>Roda<b>Cred</b></div>
+  <ul><li>Como funciona</li><li>Aplicativos</li><li>Simulação</li><li>Dúvidas</li></ul>
+  <button class="btn ghost">Entrar</button>
+</nav>
+
+<section class="hero">
+  <div>
+    <div class="tag">Crédito feito para quem vive na rua</div>
+    <h1>
+      <span class="glow">Empréstimos</span>
+      <span class="outline">para</span>
+      <span class="bar">Motoristas</span><br>
+      <span class="glow">de Aplicativo</span>
+    </h1>
+    <p class="lead">Seus ganhos nos aplicativos viram <strong>comprovação de renda</strong>. Análise 100% digital, resposta em minutos e dinheiro na conta pelo Pix.</p>
+    <div class="ctas">
+      <button class="btn">Simular meu empréstimo</button>
+      <button class="btn ghost">Ver aplicativos aceitos</button>
+    </div>
+    <div class="stats">
+      <div><b>5 min</b><span>análise média</span></div>
+      <div><b>Pix</b><span>liberação no mesmo dia</span></div>
+      <div><b>12+</b><span>apps aceitos</span></div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="stack">
+      <div class="card b3"></div>
+      <div class="card b2"></div>
+      <div class="card main">
+        <small>Você pode receber</small>
+        <div class="amount"><span>R$</span> 8.500</div>
+        <small style="letter-spacing:0;text-transform:none">em até 24x</small>
+        <div class="range"></div>
+        <div class="rows">
+          <div>Renda nos apps<b>R$ 4.200/mês</b></div>
+          <div>Parcela estimada<b>R$ 498</b></div>
+          <div>Primeira parcela<b>em 45 dias</b></div>
+        </div>
+      </div>
+      <div class="approved">✓ PRÉ-APROVADO</div>
+      <div class="chip"><i>⚡</i>Pix enviado em 3 min</div>
+    </div>
+  </div>
+</section>
+
+<section class="apps">
+  <h2>Todos os <em>aplicativos</em> que você roda</h2>
+  <p class="sub">Motorista, entregador ou motoboy: conecte as plataformas em que você trabalha e use seu histórico de corridas e entregas para liberar crédito.</p>
+  <div class="ring-stage">
+    <div class="ring" id="ring"></div>
+    <div class="floor"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="steps">
+  <div class="step"><div class="n">01</div><h3>Conecte seus apps</h3><p>Escolha as plataformas em que você roda e autorize a leitura dos seus ganhos com segurança.</p></div>
+  <div class="step"><div class="n">02</div><h3>Simule na hora</h3><p>Veja valor, prazo e parcela que cabem no seu bolso antes de qualquer compromisso.</p></div>
+  <div class="step"><div class="n">03</div><h3>Receba no Pix</h3><p>Aprovou, caiu. O dinheiro chega na sua conta no mesmo dia, sem burocracia.</p></div>
+</section>
+
+<section class="band">
+  <h2>Empréstimos para<br>Motoristas de Aplicativo</h2>
+  <p>Seu volante é sua garantia de renda. Simule agora sem compromisso.</p>
+  <button class="btn">Quero simular agora</button>
+</section>
+
+<footer>
+  RodaCred é uma marca fictícia criada para este conceito de design. Os nomes dos aplicativos citados pertencem aos seus respectivos donos
+  e são usados apenas para indicar as plataformas de trabalho; não há parceria ou afiliação. Crédito sujeito a análise.
+</footer>
+
+<script>
+  const apps = [
+    ["Uber","Corridas"],["99","Corridas"],["inDrive","Corridas"],["Cabify","Corridas"],
+    ["Garupa","Corridas"],["Maxim","Corridas"],["iFood","Entregas"],["Rappi","Entregas"],
+    ["Lalamove","Fretes"],["Loggi","Entregas"],["Zé Delivery","Entregas"],["Mercado Envios","Entregas"]
+  ];
+  const ring = document.getElementById('ring');
+  const step = 360 / apps.length, radius = 520;
+  apps.forEach(([name, kind], i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.style.transform = `rotateY(${i * step}deg)`;
+    const words = name.split(' ');
+    const initials = words.length > 1 ? words.map(w=>w[0]).join('') : name.slice(0,2);
+    slot.innerHTML = `<div class="tile" style="transform:translateZ(${radius}px)">
+      <div class="mono">${initials}</div><b>${name}</b><span>${kind}</span></div>`;
+    ring.appendChild(slot);
+    const pill=document.createElement('span');pill.textContent=name;document.getElementById('grid').appendChild(pill);
+  });
+</script>
+</body>
+</html>
