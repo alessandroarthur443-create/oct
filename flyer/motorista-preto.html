@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:1536px;font-family:Inter,sans-serif;overflow:hidden}
+.p{position:relative;width:1024px;height:1536px;overflow:hidden;
+ background:radial-gradient(circle at 80% 35%,#ff8a0055 0,transparent 45%),radial-gradient(circle at 10% 90%,#ff4d0066 0,transparent 40%),linear-gradient(170deg,#2b2b2b 0%,#141414 55%,#000000 100%)}
+.rays{position:absolute;left:50%;top:620px;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;
+ background:repeating-conic-gradient(#ffffff0d 0 6deg,transparent 6deg 14deg);border-radius:50%}
+.road{position:absolute;left:0;right:0;top:470px;height:16px;background:repeating-linear-gradient(90deg,#ffe100 0 60px,transparent 60px 100px);opacity:.25;transform:skewY(-6deg)}
+/* header */
+.h{position:absolute;top:40px;left:0;right:0;text-align:center}
+.t1{font-family:'Inter Display';font-weight:900;font-size:138px;line-height:.95;letter-spacing:-4px;color:#fff;
+ text-shadow:0 5px 0 #ffe100,0 10px 0 #ff4d00,0 18px 30px #0008}
+.t2{display:inline-block;margin-top:18px;background:#ffe100;color:#141414;font-family:'Inter Display';font-weight:900;font-size:62px;line-height:1;padding:16px 34px 18px;border-radius:18px;transform:rotate(-2deg);
+ box-shadow:0 10px 0 #c9a800,0 24px 40px #0007}
+.t3{font-family:'Inter Display';font-weight:900;font-size:104px;line-height:1;letter-spacing:-3px;margin-top:22px;
+ background:linear-gradient(180deg,#fff27a 0%,#ffe100 55%,#ffae00 100%);-webkit-background-clip:text;color:transparent;
+ filter:drop-shadow(0 5px 0 #b35c00) drop-shadow(0 16px 24px #ffb30066)}
+.t4{display:inline-block;margin-top:8px;background:#ff4d00;color:#fff;font-weight:900;font-size:34px;letter-spacing:4px;padding:10px 30px;border-radius:40px;box-shadow:0 8px 24px #ff4d0088}
+/* phone */
+.phone{position:absolute;left:60px;top:560px;width:300px;height:560px;border-radius:46px;background:#111;padding:14px;transform:rotate(-8deg);
+ box-shadow:0 0 0 4px #333,0 30px 60px #000a, 0 0 60px #ff4d0066}
+.scr{width:100%;height:100%;border-radius:34px;overflow:hidden;background:linear-gradient(180deg,#e9f1ff,#cfe0ff);position:relative}
+.map{position:absolute;inset:0;background:
+ linear-gradient(90deg,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(0deg,transparent 30%,#fff 30% 36%,transparent 36%),
+ linear-gradient(0deg,transparent 66%,#fff 66% 71%,transparent 71%),linear-gradient(90deg,transparent 18%,#fff 18% 22%,transparent 22%),#dfe9d8}
+.route{position:absolute;left:58px;top:90px;width:120px;height:210px;border:7px solid #ff4d00;border-left:none;border-bottom:none;border-radius:0 40px 0 0}
+.pin{position:absolute;font-family:'Noto Color Emoji';font-size:40px}
+.card{position:absolute;left:12px;right:12px;bottom:14px;background:#fff;border-radius:22px;padding:16px;box-shadow:0 -6px 20px #0002}
+.card .a{font-weight:800;font-size:15px;color:#666}
+.card .b{font-weight:900;font-size:40px;color:#00a853;letter-spacing:-1px}
+.card .c{margin-top:8px;background:#00e676;color:#063;font-weight:900;font-size:19px;border-radius:14px;text-align:center;padding:12px}
+.notch{position:absolute;top:10px;left:50%;width:110px;height:26px;margin-left:-55px;background:#111;border-radius:14px;z-index:3}
+/* car */
+.car{position:absolute;left:230px;top:985px;font-family:'Noto Color Emoji';font-size:170px;transform:scaleX(-1) rotate(-4deg);filter:drop-shadow(0 22px 20px #0009)}
+/* value */
+.val{position:absolute;right:44px;top:560px;width:560px;height:350px;border-radius:40px;background:linear-gradient(160deg,#ffe100,#ffb700);text-align:center;padding-top:28px;
+ box-shadow:0 14px 0 #c98a00,0 34px 60px #0009;transform:rotate(2deg)}
+.val .l1{font-weight:900;font-size:40px;color:#141414;letter-spacing:3px}
+.val .amt{font-family:'Inter Display';font-weight:900;font-size:176px;line-height:1;letter-spacing:-6px;color:#141414;text-shadow:0 6px 0 #ff4d00}
+.val .amt small{font-size:80px;letter-spacing:-2px;vertical-align:top;position:relative;top:26px}
+.val .l2{display:inline-block;margin-top:14px;background:#141414;color:#ffe100;font-weight:900;font-size:28px;padding:12px 26px;border-radius:16px;white-space:nowrap}
+/* benefits */
+.bens{position:absolute;right:44px;top:945px;width:520px}
+.ben{display:flex;align-items:center;gap:16px;margin-bottom:12px;font-size:29px;font-weight:800;color:#fff;line-height:1.1}
+.ben i{flex:none;font-style:normal;font-family:'Noto Color Emoji';font-size:30px;width:58px;height:58px;border-radius:18px;background:#ffffff1f;border:2px solid #ffffff40;display:flex;align-items:center;justify-content:center}
+/* money */
+.money{position:absolute;left:-20px;top:1190px;width:560px;height:280px;perspective:1100px;transform:scale(.62);transform-origin:left top}
+.note{position:absolute;width:400px;height:190px;border-radius:14px;overflow:hidden;border:2px solid #ffffffaa;box-shadow:0 30px 40px -12px #000a}
+.note .face{position:absolute;inset:0;background:var(--g)}
+.note .face:before{content:"";position:absolute;inset:12px;border:2px dashed #ffffff88;border-radius:8px}
+.note .face:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,#ffffff18 0 6px,transparent 6px 14px)}
+.note .v{position:absolute;right:24px;top:18px;font-weight:900;font-size:64px;color:#fff;text-shadow:0 3px 0 #0003;z-index:2}
+.note .v2{position:absolute;left:24px;bottom:16px;font-weight:900;font-size:34px;color:#fff;z-index:2}
+.note .circ{position:absolute;left:30px;top:24px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#ffffff99 0,#ffffff33 60%,transparent 62%);border:3px solid #ffffff77;z-index:2;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#ffffffcc}
+.n100{--g:linear-gradient(135deg,#5fc4ff,#1f8fe0 55%,#8fd8ff)}
+.n50{--g:linear-gradient(135deg,#ffd24a,#f39a00 55%,#ffe08a)}
+.n200{--g:linear-gradient(135deg,#d9bf8f,#a07a3c 55%,#ecdcb8)}
+/* cta */
+.cta{position:absolute;right:44px;top:1232px;width:540px;text-align:center;background:linear-gradient(180deg,#36ff98,#00c965);border-radius:28px;padding:20px 10px;color:#04381f;
+ box-shadow:0 10px 0 #008a45,0 24px 40px #00e67655}
+.cta b{display:block;font-family:'Inter Display';font-weight:900;font-size:34px;line-height:1;white-space:nowrap}.cta b i{font-style:normal;font-family:'Noto Color Emoji'}
+.cta span{display:block;font-weight:800;font-size:22px;margin-top:6px}
+.slogan{position:absolute;left:0;right:0;top:1372px;height:60px;text-align:center;font-family:'Inter Display';font-weight:900;font-size:36px;line-height:60px;color:#fff;background:#ff4d00}
+.slogan em{font-style:normal;color:#ffe100}
+/* footer */
+.foot{position:absolute;left:0;right:0;bottom:0;height:104px;background:#ffe100;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 24px}
+.f{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:900;font-size:16px;color:#141414;line-height:1.15;white-space:nowrap;border-right:2px solid #14141430}
+.f:last-child{border:none}
+.f i{flex:none;font-style:normal;font-family:'Noto Color Emoji';font-size:28px;width:52px;height:52px;border-radius:50%;background:#141414;display:flex;align-items:center;justify-content:center}
+.f em{font-style:normal;color:#e03a00}
+</style></head><body>
+<div class="p">
+ <div class="rays"></div>
+
+ <div class="h">
+  <div class="t1">EMPRÉSTIMO</div>
+  <div class="t2">PARA MOTORISTA DE</div>
+  <div class="t3">APLICATIVO</div>
+  <div class="t4">CARRO • MOTO • ENTREGAS</div>
+ </div>
+
+ <div class="phone"><div class="scr"><div class="notch"></div><div class="map"></div><div class="route"></div>
+  <div class="pin" style="left:30px;top:270px">📍</div><div class="pin" style="left:160px;top:56px">🏁</div>
+  <div class="card"><div class="a">CRÉDITO APROVADO</div><div class="b">+ R$ 300</div><div class="c">✓ PIX NA CONTA</div></div></div></div>
+ <div class="car">🚗</div>
+
+ <div class="val">
+  <div class="l1">VALOR INICIAL</div>
+  <div class="amt"><small>R$</small>300</div>
+  <div class="l2">COM PEQUENAS PARCELAS DIÁRIAS</div>
+ </div>
+
+ <div class="bens">
+  <div class="ben"><i>💰</i>Mais dinheiro no seu dia a dia</div>
+  <div class="ben"><i>🔧</i>Manutenção e pneus em dia</div>
+  <div class="ben"><i>⛽</i>Abasteça e rode mais</div>
+  <div class="ben"><i>📅</i>Pague um pouco por dia</div>
+ </div>
+
+ <div class="money">
+  <div class="note n200" style="left:40px;top:120px;transform:rotateX(50deg) rotateZ(-12deg)"><div class="face"></div><div class="circ">R$</div><div class="v">200</div><div class="v2">DUZENTOS</div></div>
+  <div class="note n50" style="left:170px;top:70px;transform:rotateY(-20deg) rotateX(20deg) rotateZ(10deg) translateZ(40px)"><div class="face"></div><div class="circ">R$</div><div class="v">50</div><div class="v2">CINQUENTA</div></div>
+  <div class="note n100" style="left:20px;top:10px;transform:rotateY(22deg) rotateX(14deg) rotateZ(-14deg) translateZ(80px)"><div class="face"></div><div class="circ">R$</div><div class="v">100</div><div class="v2">CEM</div></div>
+ </div>
+
+ <div class="cta"><b><i>📲</i> SOLICITE SUA SIMULAÇÃO</b><span>É RÁPIDO, FÁCIL E SEM BUROCRACIA!</span></div>
+ <div class="slogan">Seu carro é seu trabalho. <em>Não pare de rodar!</em></div>
+
+ <div class="foot">
+  <div class="f"><i>⚡</i><span>APROVAÇÃO<br>RÁPIDA</span></div>
+  <div class="f"><i>🛡️</i><span>SEUS DADOS<br>SEGUROS</span></div>
+  <div class="f"><i>🤝</i><span>ATENDIMENTO<br>PERSONALIZADO</span></div>
+  <div class="f"><i>📈</i><span>JUNTOS PELO<br><em>SEU CRESCIMENTO!</em></span></div>
+ </div>
+</div>
+</body></html>
