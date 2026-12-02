@@ -7,27 +7,29 @@
   *{margin:0;padding:0;box-sizing:border-box}
   body{width:1080px;height:1350px;overflow:hidden;font-family:Sora,sans-serif;background:#03091A;color:#fff;position:relative}
   /* bloco azul claro diagonal */
-  .wedge{position:absolute;left:-10%;right:-10%;top:560px;height:520px;background:#F4F6FB;
+  .wedge{position:absolute;left:-10%;right:-10%;top:660px;height:470px;background:#F4F6FB;
     transform:rotate(-8deg);box-shadow:0 0 120px rgba(255,255,255,.18)}
   .glow{position:absolute;width:900px;height:900px;border-radius:50%;right:-380px;top:-420px;
     background:radial-gradient(circle,rgba(255,221,0,.28),rgba(234,29,44,.18) 40%,transparent 65%)}
   .glow2{position:absolute;width:800px;height:800px;border-radius:50%;left:-420px;bottom:-380px;background:radial-gradient(circle,rgba(115,80,255,.35),rgba(193,241,29,.12) 45%,transparent 65%)}
 
-  .top{position:absolute;left:80px;top:90px;right:80px}
-  .tag{display:inline-block;font-weight:800;font-size:28px;letter-spacing:4px;color:#03091A;background:#C1F11D;padding:12px 24px;border-radius:12px}
+  .top{position:absolute;left:56px;top:64px;right:40px}
+  .tag{display:inline-block;font-weight:800;font-size:24px;letter-spacing:4px;color:#03091A;background:#C1F11D;padding:10px 20px;border-radius:12px}
   h1{margin-top:34px;font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:-3px}
-  h1 .a{display:inline-block;padding:14px 12px 0 0;margin:-14px -40px 0 0;font-size:132px;letter-spacing:-4px;background:linear-gradient(90deg,#FFDD00,#FF7A1A 30%,#EA1D2C 55%,#B04BFF 80%,#7350FF);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(255,120,40,.35))}
-  h1 .b{display:block;font-size:84px;color:#fff;letter-spacing:-2px;margin-top:14px}
+  h1 .a{display:inline-block;padding:16px 16px 0 0;margin:-16px -200px 0 -4px;font-size:152px;letter-spacing:-4px;transform:scaleX(.86);transform-origin:left;background:linear-gradient(90deg,#FFDD00,#FF7A1A 30%,#EA1D2C 55%,#B04BFF 80%,#7350FF);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #3a0c5c) drop-shadow(0 4px 0 #2a0845) drop-shadow(0 4px 0 #1a052e) drop-shadow(0 0 50px rgba(255,120,40,.45))}
+  h1 .p{display:block;font-size:52px;color:#fff;letter-spacing:2px;margin:18px 0 10px 4px}
+  h1 .b{display:inline;font-size:94px;letter-spacing:-3px;line-height:1.16;color:#03091A;background:#fff;padding:2px 18px;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:14px;box-shadow:0 10px 0 #FFDD00}
 
   /* apps em 3D dentro do bloco azul */
-  .scene{position:absolute;left:0;right:0;top:660px;height:360px;perspective:1100px;display:flex;justify-content:center}
-  .plane{display:grid;grid-template-columns:repeat(4,200px);gap:22px;transform-style:preserve-3d;transform:rotateX(28deg) rotateZ(-8deg)}
-  .app{height:96px;border-radius:24px;background:#03091A;color:#fff;display:flex;align-items:center;justify-content:center;
+  .scene{position:absolute;left:0;right:0;top:760px;height:330px;perspective:1100px;display:flex;justify-content:center}
+  .plane{display:grid;grid-template-columns:repeat(4,200px);gap:16px 22px;transform-style:preserve-3d;transform:rotateX(28deg) rotateZ(-8deg)}
+  .app{height:84px;border-radius:24px;background:#03091A;color:#fff;display:flex;align-items:center;justify-content:center;
     font-weight:800;font-size:30px;box-shadow:0 22px 0 #01040D,0 40px 50px rgba(1,4,13,.55);transform:translateZ(30px)}
   .app:nth-child(odd){transform:translateZ(55px)}
   .app{--c:#03091A;--t:#fff;background:var(--c);color:var(--t);box-shadow:0 22px 0 color-mix(in srgb,var(--c) 60%,#000),0 40px 50px rgba(1,4,13,.35)}
 
-  .bottom{position:absolute;left:80px;right:80px;bottom:90px;display:flex;justify-content:space-between;align-items:flex-end}
+  .bottom{position:absolute;left:60px;right:60px;bottom:56px;display:flex;justify-content:space-between;align-items:flex-end}
   .bottom p{font-size:38px;font-weight:600;line-height:1.25;color:#fff}
   .bottom p b{color:#C1F11D}
   .cta{background:#FFDD00;color:#03091A;font-weight:800;font-size:34px;padding:28px 44px;border-radius:22px;
@@ -43,7 +45,8 @@
     <span class="tag">CRÉDITO RÁPIDO</span>
     <h1>
       <span class="a">Empréstimos</span>
-      <span class="b">para motoristas<br>de aplicativo</span>
+      <span class="p">PARA</span>
+      <span class="b">MOTORISTAS<br>DE APLICATIVO</span>
     </h1>
   </div>
 
