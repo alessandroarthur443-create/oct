@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1080px;height:1350px;overflow:hidden;font-family:Sora,sans-serif;background:#03091A;color:#fff;position:relative}
+  /* bloco azul claro diagonal */
+  .wedge{position:absolute;left:-10%;right:-10%;top:560px;height:520px;background:linear-gradient(100deg,#8BE9FF,#2FC8FF 55%,#1AA3FF);
+    transform:rotate(-8deg);box-shadow:0 0 140px rgba(47,200,255,.55)}
+  .glow{position:absolute;width:900px;height:900px;border-radius:50%;right:-380px;top:-420px;
+    background:radial-gradient(circle,rgba(47,200,255,.45),transparent 65%)}
+
+  .top{position:absolute;left:80px;top:90px;right:80px}
+  .tag{display:inline-block;font-weight:800;font-size:28px;letter-spacing:4px;color:#03091A;background:#8BE9FF;padding:12px 24px;border-radius:12px}
+  h1{margin-top:34px;font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:-3px}
+  h1 .a{display:block;font-size:132px;letter-spacing:-4px;color:#8BE9FF;text-shadow:0 0 60px rgba(139,233,255,.5)}
+  h1 .b{display:block;font-size:84px;color:#fff;letter-spacing:-2px;margin-top:14px}
+
+  /* apps em 3D dentro do bloco azul */
+  .scene{position:absolute;left:0;right:0;top:660px;height:360px;perspective:1100px;display:flex;justify-content:center}
+  .plane{display:grid;grid-template-columns:repeat(4,200px);gap:22px;transform-style:preserve-3d;transform:rotateX(28deg) rotateZ(-8deg)}
+  .app{height:96px;border-radius:24px;background:#03091A;color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:30px;box-shadow:0 22px 0 #01040D,0 40px 50px rgba(1,4,13,.55);transform:translateZ(30px)}
+  .app:nth-child(odd){transform:translateZ(55px)}
+  .app.hl{background:#fff;color:#03091A;box-shadow:0 22px 0 #9CC9DA,0 40px 50px rgba(1,4,13,.45)}
+
+  .bottom{position:absolute;left:80px;right:80px;bottom:90px;display:flex;justify-content:space-between;align-items:flex-end}
+  .bottom p{font-size:38px;font-weight:600;line-height:1.25;color:#C9EEFF}
+  .bottom p b{color:#8BE9FF}
+  .cta{background:#8BE9FF;color:#03091A;font-weight:800;font-size:34px;padding:28px 44px;border-radius:22px;
+    box-shadow:0 14px 0 #2A8FB3,0 0 60px rgba(139,233,255,.5);white-space:nowrap}
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="wedge"></div>
+
+  <div class="top">
+    <span class="tag">CRÉDITO RÁPIDO</span>
+    <h1>
+      <span class="a">Empréstimos</span>
+      <span class="b">para motoristas<br>de aplicativo</span>
+    </h1>
+  </div>
+
+  <div class="scene">
+    <div class="plane">
+      <div class="app hl">Uber</div><div class="app">99</div><div class="app hl">inDrive</div><div class="app">iFood</div>
+      <div class="app">Cabify</div><div class="app hl">Rappi</div><div class="app">Lalamove</div><div class="app hl">Loggi</div>
+      <div class="app hl">Garupa</div><div class="app">Maxim</div><div class="app hl">Zé Delivery</div><div class="app">+ outros</div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <p>Dinheiro no <b>Pix</b><br>no mesmo dia.</p>
+    <div class="cta">SIMULE GRÁTIS →</div>
+  </div>
+</body>
+</html>
