@@ -7,15 +7,16 @@
   *{margin:0;padding:0;box-sizing:border-box}
   body{width:1080px;height:1350px;overflow:hidden;font-family:Sora,sans-serif;background:#03091A;color:#fff;position:relative}
   /* bloco azul claro diagonal */
-  .wedge{position:absolute;left:-10%;right:-10%;top:560px;height:520px;background:linear-gradient(100deg,#8BE9FF,#2FC8FF 55%,#1AA3FF);
-    transform:rotate(-8deg);box-shadow:0 0 140px rgba(47,200,255,.55)}
+  .wedge{position:absolute;left:-10%;right:-10%;top:560px;height:520px;background:#F4F6FB;
+    transform:rotate(-8deg);box-shadow:0 0 120px rgba(255,255,255,.18)}
   .glow{position:absolute;width:900px;height:900px;border-radius:50%;right:-380px;top:-420px;
-    background:radial-gradient(circle,rgba(47,200,255,.45),transparent 65%)}
+    background:radial-gradient(circle,rgba(255,221,0,.28),rgba(234,29,44,.18) 40%,transparent 65%)}
+  .glow2{position:absolute;width:800px;height:800px;border-radius:50%;left:-420px;bottom:-380px;background:radial-gradient(circle,rgba(115,80,255,.35),rgba(193,241,29,.12) 45%,transparent 65%)}
 
   .top{position:absolute;left:80px;top:90px;right:80px}
-  .tag{display:inline-block;font-weight:800;font-size:28px;letter-spacing:4px;color:#03091A;background:#8BE9FF;padding:12px 24px;border-radius:12px}
+  .tag{display:inline-block;font-weight:800;font-size:28px;letter-spacing:4px;color:#03091A;background:#C1F11D;padding:12px 24px;border-radius:12px}
   h1{margin-top:34px;font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:-3px}
-  h1 .a{display:block;font-size:132px;letter-spacing:-4px;color:#8BE9FF;text-shadow:0 0 60px rgba(139,233,255,.5)}
+  h1 .a{display:inline-block;padding:14px 12px 0 0;margin:-14px -40px 0 0;font-size:132px;letter-spacing:-4px;background:linear-gradient(90deg,#FFDD00,#FF7A1A 30%,#EA1D2C 55%,#B04BFF 80%,#7350FF);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(255,120,40,.35))}
   h1 .b{display:block;font-size:84px;color:#fff;letter-spacing:-2px;margin-top:14px}
 
   /* apps em 3D dentro do bloco azul */
@@ -24,17 +25,18 @@
   .app{height:96px;border-radius:24px;background:#03091A;color:#fff;display:flex;align-items:center;justify-content:center;
     font-weight:800;font-size:30px;box-shadow:0 22px 0 #01040D,0 40px 50px rgba(1,4,13,.55);transform:translateZ(30px)}
   .app:nth-child(odd){transform:translateZ(55px)}
-  .app.hl{background:#fff;color:#03091A;box-shadow:0 22px 0 #9CC9DA,0 40px 50px rgba(1,4,13,.45)}
+  .app{--c:#03091A;--t:#fff;background:var(--c);color:var(--t);box-shadow:0 22px 0 color-mix(in srgb,var(--c) 60%,#000),0 40px 50px rgba(1,4,13,.35)}
 
   .bottom{position:absolute;left:80px;right:80px;bottom:90px;display:flex;justify-content:space-between;align-items:flex-end}
-  .bottom p{font-size:38px;font-weight:600;line-height:1.25;color:#C9EEFF}
-  .bottom p b{color:#8BE9FF}
-  .cta{background:#8BE9FF;color:#03091A;font-weight:800;font-size:34px;padding:28px 44px;border-radius:22px;
-    box-shadow:0 14px 0 #2A8FB3,0 0 60px rgba(139,233,255,.5);white-space:nowrap}
+  .bottom p{font-size:38px;font-weight:600;line-height:1.25;color:#fff}
+  .bottom p b{color:#C1F11D}
+  .cta{background:#FFDD00;color:#03091A;font-weight:800;font-size:34px;padding:28px 44px;border-radius:22px;
+    box-shadow:0 14px 0 #B89A00,0 0 60px rgba(255,221,0,.45);white-space:nowrap}
 </style>
 </head>
 <body>
   <div class="glow"></div>
+  <div class="glow2"></div>
   <div class="wedge"></div>
 
   <div class="top">
@@ -47,9 +49,9 @@
 
   <div class="scene">
     <div class="plane">
-      <div class="app hl">Uber</div><div class="app">99</div><div class="app hl">inDrive</div><div class="app">iFood</div>
-      <div class="app">Cabify</div><div class="app hl">Rappi</div><div class="app">Lalamove</div><div class="app hl">Loggi</div>
-      <div class="app hl">Garupa</div><div class="app">Maxim</div><div class="app hl">Zé Delivery</div><div class="app">+ outros</div>
+      <div class="app" style="--c:#000000;--t:#fff">Uber</div><div class="app" style="--c:#FFDD00;--t:#111">99</div><div class="app" style="--c:#C1F11D;--t:#111">inDrive</div><div class="app" style="--c:#EA1D2C;--t:#fff">iFood</div>
+      <div class="app" style="--c:#7350FF;--t:#fff">Cabify</div><div class="app" style="--c:#FF441F;--t:#fff">Rappi</div><div class="app" style="--c:#F5821F;--t:#fff">Lalamove</div><div class="app" style="--c:#2A6DFF;--t:#fff">Loggi</div>
+      <div class="app" style="--c:#00A859;--t:#fff">Garupa</div><div class="app" style="--c:#111111;--t:#FFD200">Maxim</div><div class="app" style="--c:#FFC700;--t:#111">Zé Delivery</div><div class="app" style="--c:#03091A;--t:#fff">+ outros</div>
     </div>
   </div>
 
