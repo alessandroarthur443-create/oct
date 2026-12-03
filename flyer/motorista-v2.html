@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:1536px;font-family:Inter,sans-serif;overflow:hidden}
+.p{position:relative;width:1024px;height:1536px;overflow:hidden;background:linear-gradient(180deg,#0057ff,#002a8f 70%,#001a5c)}
+.e{font-family:'Noto Color Emoji';font-style:normal}
+/* yellow top with diagonal */
+.top{position:absolute;left:0;top:0;width:1024px;height:640px;background:linear-gradient(135deg,#ffe600,#ffc400);clip-path:polygon(0 0,100% 0,100% 78%,0 100%)}
+.top:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,#ffffff22 0 18px,transparent 18px 46px)}
+.stripe{position:absolute;left:0;top:0;width:1024px;height:660px;background:#ff5a00;clip-path:polygon(0 100%,100% 76.5%,100% 80%,0 103.5%)}
+.tag{position:absolute;left:56px;top:50px;background:#002a8f;color:#ffe600;font-weight:900;font-size:28px;letter-spacing:4px;padding:12px 26px;border-radius:12px;z-index:2}
+.h1{position:absolute;left:50px;top:110px;font-family:'Inter Display';font-weight:900;font-size:132px;line-height:.92;letter-spacing:-5px;color:#002a8f;z-index:2;text-shadow:6px 6px 0 #ff5a00}
+.h2{position:absolute;left:56px;top:250px;font-family:'Inter Display';font-weight:900;font-size:58px;line-height:1.02;color:#002a8f;z-index:2;letter-spacing:-1px}
+.h2 b{display:inline-block;margin-top:8px;background:#002a8f;color:#fff;padding:6px 18px 10px;border-radius:14px;font-size:76px;letter-spacing:-2px;box-shadow:8px 8px 0 #ff5a00}
+.chips{position:absolute;left:56px;top:470px;display:flex;gap:12px;z-index:2}
+.chip{background:#fff;color:#002a8f;font-weight:900;font-size:24px;padding:10px 20px;border-radius:40px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 0 #0001}
+.chip .e{font-size:26px}
+/* badge */
+.badge{position:absolute;right:36px;top:318px;width:350px;height:350px;border-radius:50%;z-index:3;
+ background:radial-gradient(circle at 35% 30%,#3a86ff,#0040d6 60%,#002a8f);border:10px solid #fff;
+ box-shadow:0 0 0 10px #ff5a00,0 30px 50px #0007;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(6deg)}
+.badge .a{font-weight:900;font-size:28px;letter-spacing:3px;color:#ffe600}
+.badge .b{font-family:'Inter Display';font-weight:900;font-size:128px;line-height:.95;letter-spacing:-6px;text-shadow:0 6px 0 #001a5c}
+.badge .b small{font-size:58px;vertical-align:top;position:relative;top:16px;letter-spacing:-1px}
+.badge .c{font-weight:900;font-size:20px;line-height:1.15;background:#ffe600;color:#002a8f;padding:8px 16px;border-radius:12px;margin-top:6px}
+.burst{position:absolute;right:-20px;top:265px;width:460px;height:460px;z-index:2;background:repeating-conic-gradient(#fff 0 5deg,transparent 5deg 15deg);border-radius:50%;opacity:.35;mask-image:radial-gradient(circle,transparent 45%,#000 46%,transparent 70%)}
+/* road scene */
+.road{position:absolute;left:-40px;right:-40px;top:720px;height:200px;background:#1b1f2e;transform:rotate(-4deg);box-shadow:0 20px 40px #0006}
+.road:before{content:"";position:absolute;left:0;right:0;top:94px;height:12px;background:repeating-linear-gradient(90deg,#ffe600 0 70px,transparent 70px 120px)}
+.road:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;border-top:6px solid #fff;border-bottom:6px solid #fff}
+.car{position:absolute;left:330px;top:620px;font-size:260px;transform:scaleX(-1) rotate(4deg);filter:drop-shadow(0 26px 18px #000a);z-index:4}
+.speed{position:absolute;left:120px;top:760px;width:230px;z-index:3}
+.speed i{display:block;height:8px;border-radius:8px;background:#fff;margin:16px 0;opacity:.8}
+.phone{position:absolute;right:80px;top:700px;width:190px;height:330px;background:#111;border-radius:36px;padding:10px;transform:rotate(10deg);z-index:5;box-shadow:0 0 0 3px #444,0 30px 50px #000a}
+.scr{width:100%;height:100%;border-radius:28px;background:linear-gradient(180deg,#00c96b,#008a4a);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:14px}
+.scr .ok{width:70px;height:70px;border-radius:50%;background:#fff;color:#00a853;font-size:56px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.scr .t{margin-top:14px;font-weight:800;font-size:16px;letter-spacing:1px;opacity:.95}
+.scr .v{font-family:'Inter Display';font-weight:900;font-size:38px;white-space:nowrap;letter-spacing:-1px}
+.scr .pix{margin-top:12px;background:#fff;color:#00873f;font-weight:900;font-size:16px;padding:8px 16px;border-radius:12px}
+/* notes floating */
+.note{position:absolute;width:230px;height:110px;border-radius:10px;border:2px solid #ffffffaa;overflow:hidden;box-shadow:0 18px 26px #0007;z-index:6}
+.note:before{content:"";position:absolute;inset:0;background:var(--g)}
+.note:after{content:"";position:absolute;inset:8px;border:2px dashed #ffffff88;border-radius:6px;background:repeating-linear-gradient(45deg,#ffffff18 0 5px,transparent 5px 12px)}
+.note b{position:absolute;right:16px;top:8px;font-size:42px;font-weight:900;color:#fff;z-index:2;text-shadow:0 2px 0 #0003}
+.note s{position:absolute;left:16px;top:14px;width:60px;height:60px;border-radius:50%;border:3px solid #ffffff88;background:#ffffff33;z-index:2;text-decoration:none;color:#fff;font-weight:900;font-size:26px;display:flex;align-items:center;justify-content:center}
+.note u{position:absolute;left:16px;bottom:10px;text-decoration:none;font-weight:900;font-size:20px;color:#fff;z-index:2}
+.n100{--g:linear-gradient(135deg,#5fc4ff,#1f8fe0 55%,#8fd8ff)}
+.n50{--g:linear-gradient(135deg,#ffd24a,#f39a00 55%,#ffe08a)}
+.n200{--g:linear-gradient(135deg,#d9bf8f,#a07a3c 55%,#ecdcb8)}
+/* benefits grid */
+.grid{position:absolute;left:44px;right:44px;top:1058px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g{background:#ffffff14;border:2px solid #ffffff30;border-radius:22px;padding:12px 16px;display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:23px;line-height:1.1}
+.g .e{flex:none;width:62px;height:62px;border-radius:16px;background:#ffe600;display:flex;align-items:center;justify-content:center;font-size:34px}
+/* cta */
+.cta{position:absolute;left:44px;right:44px;top:1262px;height:104px;border-radius:26px;background:linear-gradient(180deg,#36ff98,#00c965);display:flex;align-items:center;gap:20px;padding:0 28px;box-shadow:0 10px 0 #008a45,0 26px 40px #00e67644}
+.cta .e{font-size:58px}
+.cta b{display:block;font-family:'Inter Display';font-weight:900;font-size:44px;color:#04381f;line-height:1}
+.cta span{display:block;font-weight:800;font-size:22px;color:#04381f;margin-top:6px}
+.cta .arr{margin-left:auto;width:74px;height:74px;border-radius:50%;background:#04381f;color:#36ff98;font-size:44px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.slogan{position:absolute;left:0;right:0;top:1382px;text-align:center;font-family:'Inter Display';font-weight:900;font-size:36px;color:#fff}
+.slogan em{font-style:normal;color:#ffe600}
+.foot{position:absolute;left:0;right:0;bottom:0;height:100px;background:#fff;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 24px;border-top:8px solid #ff5a00}
+.f{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:900;font-size:16px;color:#002a8f;line-height:1.15;white-space:nowrap;border-right:2px solid #002a8f22}
+.f:last-child{border:none}
+.f .e{flex:none;font-size:26px;width:50px;height:50px;border-radius:14px;background:#ffe600;display:flex;align-items:center;justify-content:center}
+.f em{font-style:normal;color:#ff5a00}
+</style></head><body>
+<div class="p">
+ <div class="stripe"></div>
+ <div class="top"></div>
+ <div class="tag">CRÉDITO RÁPIDO</div>
+ <div class="h1">EMPRÉSTIMO</div>
+ <div class="h2">PARA MOTORISTA DE<br><b>APLICATIVO</b></div>
+ <div class="chips">
+  <div class="chip"><i class="e">🚗</i>CARRO</div><div class="chip"><i class="e">🏍️</i>MOTO</div><div class="chip"><i class="e">📦</i>ENTREGAS</div>
+ </div>
+ <div class="burst"></div>
+ <div class="badge"><div class="a">VALOR INICIAL</div><div class="b"><small>R$</small>300</div><div class="c">COM PEQUENAS<br>PARCELAS DIÁRIAS</div></div>
+
+ <div class="road"></div>
+ <div class="speed"><i style="width:180px"></i><i style="width:120px;margin-left:50px"></i><i style="width:150px;margin-left:20px"></i></div>
+ <div class="car e">🚗</div>
+ <div class="phone"><div class="scr"><div class="ok">✓</div><div class="t">CRÉDITO APROVADO</div><div class="v">+ R$ 300</div><div class="pix">PIX NA CONTA</div></div></div>
+
+ <div class="note n200" style="left:30px;top:640px;transform:rotate(-18deg)"><s>R$</s><b>200</b><u>DUZENTOS</u></div>
+ <div class="note n100" style="left:60px;top:880px;transform:rotate(12deg)"><s>R$</s><b>100</b><u>CEM</u></div>
+ <div class="note n50" style="left:420px;top:925px;transform:rotate(-8deg);width:200px;height:96px"><s>R$</s><b>50</b><u>CINQUENTA</u></div>
+
+ <div class="grid">
+  <div class="g"><i class="e">💰</i>Mais dinheiro no seu dia a dia</div>
+  <div class="g"><i class="e">🔧</i>Manutenção e pneus em dia</div>
+  <div class="g"><i class="e">⛽</i>Abasteça e rode mais</div>
+  <div class="g"><i class="e">📅</i>Pague um pouco por dia</div>
+ </div>
+
+ <div class="cta"><i class="e">📲</i><div><b>SOLICITE SUA SIMULAÇÃO</b><span>É RÁPIDO, FÁCIL E SEM BUROCRACIA!</span></div><div class="arr">➜</div></div>
+ <div class="slogan">Seu carro é seu trabalho. <em>Não pare de rodar!</em></div>
+
+ <div class="foot">
+  <div class="f"><i class="e">⚡</i><span>APROVAÇÃO<br>RÁPIDA</span></div>
+  <div class="f"><i class="e">🛡️</i><span>SEUS DADOS<br>SEGUROS</span></div>
+  <div class="f"><i class="e">🤝</i><span>ATENDIMENTO<br>PERSONALIZADO</span></div>
+  <div class="f"><i class="e">📈</i><span>JUNTOS PELO<br><em>SEU CRESCIMENTO!</em></span></div>
+ </div>
+</div>
+</body></html>
