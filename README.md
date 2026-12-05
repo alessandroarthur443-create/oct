@@ -9,13 +9,17 @@ Sistema web com visual claro e premium para controlar empréstimos, fichas de cl
 ## Funcionalidades
 
 - **Login com usuário e senha.** No primeiro acesso você cria o administrador; depois cadastra os funcionários.
-- **Dashboard:** capital emprestado, recebido, a receber, valor em atraso, juros previstos, gráfico mensal, situação das parcelas, próximos vencimentos e cadastros por funcionário.
-- **Ficha cadastral:** nome, CPF (com validação), telefone, endereço (preenchido automaticamente pelo CEP), valor emprestado, forma de pagamento, valor da parcela e **funcionário que cadastrou**, registrado automaticamente.
-- **Empréstimos:** valor fixo de **R$ 200,00** e duas formas de pagamento parceladas:
-  - **10× R$ 36,00** = R$ 360,00 (juros de R$ 160,00)
-  - **24× R$ 10,00** = R$ 240,00 (juros de R$ 40,00)
-- **Cobrança:** parcelas atrasadas, que vencem hoje e dos próximos 7 dias; botão para registrar o recebimento e lembrete pronto pelo WhatsApp.
-- **Configurações** (admin): nome da empresa, valor do empréstimo, planos, periodicidade (diária, semanal, quinzenal ou mensal) e backup (exportar e importar).
+- **Valor em caixa** no topo: alterna entre "capital + juros" e "só capital", e tem o botão 👁 para ocultar o valor.
+- **Dashboard:** investimento, total a receber, somente juros, recebido, em atraso, juros atrasados e a barra **"A saúde do seu negócio"** (em dia, atrasados, lista negra).
+- **Faturamento:** recebido, capital recuperado e juros recebidos, por período (hoje, 7 dias, mês, ano ou tudo).
+- **Empréstimos:** valor fixo de **R$ 200,00** com duas formas de pagamento parceladas, **10× R$ 36,00** ou **24× R$ 10,00**.
+- **Histórico:** todas as parcelas recebidas, com opção de **Exportar Excel**.
+- **Adicionar cliente:** CPF validado, endereço preenchido pelo CEP, número do contrato automático e **funcionário que cadastrou**.
+- **Lista de clientes**, com busca e filtros.
+- **Lista negra:** bloqueia novos empréstimos para um CPF e registra o motivo.
+- **Cobrança por dia**, em cartões. Cada cartão mostra vencimento, valor investido, juros, total e funcionário, com botões **Cobrar** (WhatsApp) e **Receber**.
+- **Atrasados:** todas as parcelas vencidas, com dias de atraso.
+- **Configurações** (admin): nome da empresa, capital inicial em caixa, valor do empréstimo, planos, periodicidade e backup.
 
 ## Dados compartilhados entre todos (banco online)
 

@@ -81,6 +81,15 @@ const P = {
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.4 18.4 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M2 2l20 20"/>',
+  ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  userplus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  excel: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13l4 5M12 13l-4 5"/>',
   print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
 };
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`;
@@ -92,6 +101,7 @@ const DEFAULT_DB = () => ({
     empresa: 'AR System',
     valorEmprestimo: 200,
     periodicidade: 'mensal',
+    caixaInicial: 0,
     planos: [
       { id: 'p10', nome: 'Plano 10x', qtd: 10, valorParcela: 36 },
       { id: 'p24', nome: 'Plano 24x', qtd: 24, valorParcela: 10 },
@@ -341,6 +351,26 @@ const LOAN_BADGE = {
   atraso: '<span class="badge b-bad">Em atraso</span>',
   quitado: '<span class="badge b-gold">Quitado</span>',
 };
+/* Divisão de cada parcela entre capital (valor investido) e juros */
+const capParcela = c => c.loan.valor / c.loan.qtd;
+const jurParcela = c => c.loan.juros / c.loan.qtd;
+/* Número do contrato: sequencial; fichas antigas recebem pela ordem de cadastro */
+function contractNo(c) {
+  if (c.contrato) return c.contrato;
+  return [...db.clients].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)).indexOf(c) + 1;
+}
+const nextContractNo = () => Math.max(0, ...db.clients.map(contractNo)) + 1;
+const blocked = c => !!c.listaNegra;
+/* Caixa = capital inicial − emprestado + recebido (ou só a parte de capital recebida) */
+function caixa(modo) {
+  let v = +db.settings.caixaInicial || 0;
+  db.clients.forEach(c => {
+    v -= c.loan.valor;
+    const pagas = c.loan.itens.filter(i => i.pago).length;
+    v += modo === 'capital' ? pagas * capParcela(c) : c.loan.itens.filter(i => i.pago).reduce((s, i) => s + i.valor, 0);
+  });
+  return v;
+}
 function allInstallments() {
   const out = [];
   db.clients.forEach(c => c.loan.itens.forEach(it => out.push({ c, it, st: instStatus(it) })));
@@ -394,8 +424,8 @@ function render(opts = {}) {
 
   const [route = 'dashboard', arg] = location.hash.replace(/^#\/?/, '').split('/');
   const views = {
-    dashboard: viewDashboard, clientes: viewClientes, novo: viewForm, editar: viewForm, cliente: viewCliente,
-    cobranca: viewCobranca, emprestimos: viewEmprestimos, usuarios: viewUsuarios, config: viewConfig,
+    dashboard: viewDashboard, faturamento: viewFaturamento, historico: viewHistorico, clientes: viewClientes, novo: viewForm, editar: viewForm, cliente: viewCliente,
+    cobranca: viewCobranca, atrasados: viewAtrasados, listanegra: viewListaNegra, emprestimos: viewEmprestimos, usuarios: viewUsuarios, config: viewConfig,
   };
   let view = views[route] || viewDashboard;
   if (route === 'config' && !isAdmin()) view = viewDashboard;
@@ -405,24 +435,37 @@ function render(opts = {}) {
   if (!opts.keepScroll) window.scrollTo(0, 0);
 }
 
+let caixaModo = LS.getItem('ar.caixa') || 'total';
+let caixaOculto = LS.getItem('ar.oculto') === '1';
 function shell(app, user, route, v) {
-  const atrasadas = allInstallments().filter(x => x.st === 'atrasada').length;
+  const all = allInstallments();
+  const t = todayISO();
+  const nCob = all.filter(x => !x.it.pago && x.it.venc === t).length;
+  const nAtr = all.filter(x => x.st === 'atrasada').length;
+  const nNeg = db.clients.filter(blocked).length;
+  const cnt = (n, cls) => (n ? `<span class="badge ${cls} plain">${n}</span>` : '');
   const nav = (r, icon, label, extra = '') => {
     const active = r === route || (r === 'clientes' && ['cliente', 'editar'].includes(route));
     return `<a href="#/${r}" class="${active ? 'active' : ''}">${ico(icon)}<span>${label}</span>${extra}</a>`;
   };
+  const cx = caixa(caixaModo);
   app.innerHTML = `
   <div class="shell">
     <aside class="sidebar">
       ${brandHTML()}
       <nav class="nav">
-        <div class="nav-label">Visão geral</div>
+        <div class="nav-label">Menu</div>
         ${nav('dashboard', 'dash', 'Dashboard')}
+        ${nav('faturamento', 'chart', 'Faturamento')}
         ${nav('emprestimos', 'coins', 'Empréstimos')}
-        <div class="nav-label">Operação</div>
-        ${nav('clientes', 'users', 'Clientes')}
-        ${nav('novo', 'plus', 'Nova ficha')}
-        ${nav('cobranca', 'bell', 'Cobrança', atrasadas ? `<span class="badge b-bad plain">${atrasadas}</span>` : '')}
+        ${nav('historico', 'history', 'Histórico')}
+        <div class="nav-label">Clientes</div>
+        ${nav('novo', 'userplus', 'Adicionar cliente')}
+        ${nav('clientes', 'users', 'Lista de clientes')}
+        ${nav('listanegra', 'ban', 'Lista negra', cnt(nNeg, 'b-dark'))}
+        <div class="nav-label">Cobrança</div>
+        ${nav('cobranca', 'bell', 'Cobrança', cnt(nCob, 'b-info'))}
+        ${nav('atrasados', 'alert', 'Atrasados', cnt(nAtr, 'b-bad'))}
         <div class="nav-label">Administração</div>
         ${nav('usuarios', 'shield', isAdmin() ? 'Usuários' : 'Minha conta')}
         ${isAdmin() ? nav('config', 'gear', 'Configurações') : ''}
@@ -440,15 +483,23 @@ function shell(app, user, route, v) {
     <main class="main">
       <header class="topbar">
         <button class="btn icon-btn menu-btn" id="menu" aria-label="Menu">${ico('menu')}</button>
-        <div><h1>${esc(v.title)}</h1>${v.sub ? `<div class="sub">${esc(v.sub)}</div>` : ''}</div>
+        <div class="caixa">
+          <div class="cx-top"><span>Valor em caixa</span>
+            <button class="cx-mode" id="cx-mode" title="Alternar">${caixaModo === 'capital' ? 'Só capital' : 'Capital + juros'}</button></div>
+          <div class="cx-val"><b class="${cx < 0 ? 'neg' : ''}">${caixaOculto ? 'R$ ••••••' : brl(cx)}</b>
+            <button class="btn ghost icon-btn" id="cx-eye" title="${caixaOculto ? 'Mostrar' : 'Ocultar'} valor">${ico(caixaOculto ? 'eyeoff' : 'eye')}</button></div>
+        </div>
         <div class="actions">${v.actions || ''}</div>
       </header>
+      <div class="page-head"><h1>${esc(v.title)}</h1>${v.sub ? `<div class="sub">${esc(v.sub)}</div>` : ''}</div>
       <section class="content">${v.html}</section>
     </main>
   </div>`;
   const sh = $('.shell');
   $('#menu').onclick = () => sh.classList.toggle('open');
   $('#overlay').onclick = () => sh.classList.remove('open');
+  $('#cx-mode').onclick = () => { caixaModo = caixaModo === 'capital' ? 'total' : 'capital'; LS.setItem('ar.caixa', caixaModo); render({ keepScroll: true }); };
+  $('#cx-eye').onclick = () => { caixaOculto = !caixaOculto; LS.setItem('ar.oculto', caixaOculto ? '1' : '0'); render({ keepScroll: true }); };
   $('#logout').onclick = async () => {
     await api.logout();
     // Trocar o endereço já redesenha a tela (evento hashchange); desenhar duas vezes apagaria o que for digitado.
@@ -589,13 +640,27 @@ function viewDashboard() {
   C.forEach(c => { const k = c.cadastradoPorNome; byEmp[k] = byEmp[k] || { n: 0, v: 0 }; byEmp[k].n++; byEmp[k].v += c.loan.valor; });
   const ranking = Object.entries(byEmp).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
 
+  const jurosAReceber = all.filter(x => !x.it.pago).reduce((s, x) => s + jurParcela(x.c), 0);
+  const jurosAtrasados = atraso.reduce((s, x) => s + jurParcela(x.c), 0);
+  const ativosL = C.filter(c => loanInfo(c).status !== 'quitado');
+  const nNeg = ativosL.filter(blocked).length;
+  const nAtr = ativosL.filter(c => !blocked(c) && loanInfo(c).status === 'atraso').length;
+  const nDia = ativosL.length - nNeg - nAtr;
+  const pc = n => (ativosL.length ? Math.round((n / ativosL.length) * 100) : 0);
+  const saude = !ativosL.length ? ['sem dados ainda', ''] : pc(nDia) >= 90 ? ['ótima', 'ok'] : pc(nDia) >= 75 ? ['boa', 'ok'] : pc(nDia) >= 50 ? ['em atenção', 'warn'] : ['crítica', 'bad'];
   const html = `
-  <div class="grid g-kpi">
-    ${kpi('wallet', 'Capital emprestado', brl(emprestado), `${C.length} contrato(s)`, 'feature')}
+  <div class="grid g-kpi g-3">
+    ${kpi('wallet', 'Investimento', brl(emprestado), `${C.length} contrato(s) · ${ativos} ativo(s)`, 'feature')}
+    ${kpi('clock', 'Total a receber', brl(totalContratos - recebido), `de ${brl(totalContratos)} contratados`)}
+    ${kpi('coins', 'Somente juros', brl(jurosAReceber), `de ${brl(jurosPrev)} em juros`)}
     ${kpi('trend', 'Recebido', brl(recebido), `${totalContratos ? Math.round((recebido / totalContratos) * 100) : 0}% do total contratado`)}
-    ${kpi('clock', 'A receber', brl(totalContratos - recebido), `${ativos} contrato(s) ativo(s)`)}
     ${kpi('alert', 'Em atraso', brl(atrasoV), `${atraso.length} parcela(s) vencida(s)`)}
-    ${kpi('coins', 'Juros previstos', brl(jurosPrev), 'Lucro bruto dos contratos')}
+    ${kpi('ban', 'Juros atrasados', brl(jurosAtrasados), 'Parte de juros das parcelas vencidas')}
+  </div>
+  <div class="card card-pad mt rise health">
+    <div class="h-title">A saúde do seu negócio está <b class="t-${saude[1]}">${saude[0]}</b></div>
+    <div class="h-bar"><i class="ok" style="width:${pc(nDia)}%"></i><i class="bad" style="width:${pc(nAtr)}%"></i><i class="dark" style="width:${pc(nNeg)}%"></i></div>
+    <div class="h-legend"><span><i class="ok"></i>Em dia <b>${pc(nDia)}%</b></span><span><i class="bad"></i>Atrasados <b>${pc(nAtr)}%</b></span><span><i class="dark"></i>Lista negra <b>${pc(nNeg)}%</b></span><span class="muted">${ativosL.length} contrato(s) ativo(s)</span></div>
   </div>
   <div class="grid g-2 mt">
     <div class="card rise"><div class="card-head"><div><h3>Fluxo de recebimentos</h3><div class="muted">Últimos 6 meses</div></div>
@@ -616,7 +681,7 @@ function viewDashboard() {
   </div>`;
   return {
     title: 'Dashboard', sub: `Visão geral da operação · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}`,
-    actions: `<a class="btn gold" href="#/novo">${ico('plus')}Nova ficha</a>`, html,
+    actions: `<a class="btn gold" href="#/novo">${ico('userplus')}<span class="hide-sm">Adicionar cliente</span></a>`, html,
   };
 }
 const emptyHTML = (icon, title, text) => `<div class="empty"><div class="e-ico">${ico(icon)}</div><b>${esc(title)}</b>${esc(text)}</div>`;
@@ -632,20 +697,20 @@ function viewClientes() {
       .sort((a, b) => b.c.criadoEm.localeCompare(a.c.criadoEm));
     if (!list.length) return `<tr><td colspan="7">${emptyHTML('users', db.clients.length ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado', db.clients.length ? 'Tente outra busca ou filtro.' : 'Clique em "Nova ficha" para começar.')}</td></tr>`;
     return list.map(({ c, i }) => `<tr class="click" data-id="${c.id}">
-      <td><div class="cell-user"><div class="avatar">${esc(initials(c.nome))}</div><div><b>${esc(c.nome)}</b><span>${esc(c.cpf)}</span></div></div></td>
+      <td><div class="cell-user"><div class="avatar">${esc(initials(c.nome))}</div><div><b>${esc(c.nome)}</b><span>Nº ${contractNo(c)} · ${esc(c.cpf)}</span></div></div></td>
       <td class="hide-sm">${esc(c.loan.planoNome)}<div class="muted" style="font-size:12px">${c.loan.qtd}× ${brl(c.loan.valorParcela)}</div></td>
       <td class="num">${brl(c.loan.valor)}</td>
       <td><div class="prog-cell"><div class="progress"><i style="width:${i.pct}%"></i></div>${i.pagas}/${c.loan.qtd}</div></td>
       <td class="num hide-sm">${brl(i.saldo)}</td>
-      <td>${LOAN_BADGE[i.status]}</td>
+      <td>${blocked(c) ? '<span class="badge b-dark plain">Lista negra</span>' : LOAN_BADGE[i.status]}</td>
       <td class="hide-sm">${esc(c.cadastradoPorNome)}</td></tr>`).join('');
   };
   const counts = { todos: db.clients.length, 'em-dia': 0, atraso: 0, quitado: 0 };
   db.clients.forEach(c => counts[loanInfo(c).status]++);
   const tab = (k, l) => `<button data-st="${k}" class="${clientFilter.st === k ? 'active' : ''}">${l}<span class="count">${counts[k]}</span></button>`;
   return {
-    title: 'Clientes', sub: 'Fichas cadastrais e situação de cada contrato',
-    actions: `<a class="btn gold" href="#/novo">${ico('plus')}Nova ficha</a>`,
+    title: 'Lista de clientes', sub: 'Fichas cadastrais e situação de cada contrato',
+    actions: `<a class="btn gold" href="#/novo">${ico('userplus')}<span class="hide-sm">Adicionar cliente</span></a>`,
     html: `<div class="card rise">
       <div class="toolbar"><div class="search">${ico('search')}<input id="q" placeholder="Buscar por nome ou CPF…" value="${esc(clientFilter.q)}"></div>
       <div class="tabs" id="tabs">${tab('todos', 'Todos')}${tab('em-dia', 'Em dia')}${tab('atraso', 'Em atraso')}${tab('quitado', 'Quitados')}</div></div>
@@ -687,7 +752,7 @@ function viewForm(id, route) {
       </div>`;
 
   return {
-    title: editing ? 'Editar ficha' : 'Nova ficha cadastral',
+    title: editing ? 'Editar ficha' : 'Adicionar cliente',
     sub: editing ? c.nome : 'Cadastro de cliente e contratação do empréstimo',
     actions: `<a class="btn ghost" href="${editing ? `#/cliente/${c.id}` : '#/clientes'}">${ico('back')}Voltar</a>`,
     html: `<form id="f" class="form-layout" novalidate>
@@ -736,8 +801,9 @@ function viewForm(id, route) {
       el('cpf').oninput = e => {
         e.target.value = maskCPF(e.target.value);
         const ok = digits(e.target.value).length < 11 || cpfValid(e.target.value);
-        e.target.classList.toggle('invalid', !ok);
-        $('#cpf-hint').textContent = ok ? '' : 'CPF inválido';
+        const neg = ok && digits(e.target.value).length === 11 && db.clients.find(x => digits(x.cpf) === digits(e.target.value) && x.id !== c?.id && blocked(x));
+        e.target.classList.toggle('invalid', !ok || !!neg);
+        $('#cpf-hint').textContent = !ok ? 'CPF inválido' : neg ? `⚠ Na lista negra: ${neg.listaNegra.motivo}` : '';
         $('#cpf-hint').className = 'hint err';
       };
       el('telefone').oninput = e => { e.target.value = maskPhone(e.target.value); };
@@ -789,6 +855,8 @@ function viewForm(id, route) {
         $$('input[required]', f).forEach(i => { const bad = !i.value.trim(); i.classList.toggle('invalid', bad); if (bad && !firstBad) firstBad = i; });
         if (firstBad) { firstBad.focus(); return toast('Preencha os campos obrigatórios.', true); }
         if (!cpfValid(d.cpf)) { el('cpf').classList.add('invalid'); el('cpf').focus(); return toast('CPF inválido.', true); }
+        const neg = db.clients.find(x => digits(x.cpf) === digits(d.cpf) && x.id !== c?.id && blocked(x));
+        if (neg) return toast(`CPF na lista negra (${neg.nome}): ${neg.listaNegra.motivo}`, true);
         const dup = db.clients.find(x => digits(x.cpf) === digits(d.cpf) && x.id !== c?.id);
         if (dup) return toast(`Este CPF já está cadastrado (${dup.nome}).`, true);
         const dados = {
@@ -800,7 +868,7 @@ function viewForm(id, route) {
           persist(api.saveClient(c), 'Ficha atualizada.'); go(`#/cliente/${c.id}`);
         } else {
           const plano = s.planos.find(p => p.id === d.plano) || s.planos[0];
-          const novo = { id: uid(), ...dados, criadoEm: new Date().toISOString(), cadastradoPor: user.id, cadastradoPorNome: user.nome, loan: buildLoan(plano, d.venc, d.periodicidade) };
+          const novo = { id: uid(), contrato: nextContractNo(), ...dados, criadoEm: new Date().toISOString(), cadastradoPor: user.id, cadastradoPorNome: user.nome, loan: buildLoan(plano, d.venc, d.periodicidade) };
           db.clients.push(novo);
           persist(api.saveClient(novo), 'Cliente cadastrado com sucesso!'); go(`#/cliente/${novo.id}`);
         }
@@ -831,10 +899,12 @@ function viewCliente(id) {
     actions: `<a class="btn ghost" href="#/clientes">${ico('back')}Clientes</a>
       <button class="btn" onclick="window.print()">${ico('print')}<span class="hide-sm">Imprimir</span></button>
       <a class="btn" href="#/editar/${c.id}">${ico('edit')}<span class="hide-sm">Editar</span></a>
+      ${blocked(c) ? (isAdmin() ? `<button class="btn" id="unbl">${ico('ban')}<span class="hide-sm">Tirar da lista negra</span></button>` : '') : `<button class="btn danger" id="bl">${ico('ban')}<span class="hide-sm">Lista negra</span></button>`}
       ${isAdmin() ? `<button class="btn danger" id="del">${ico('trash')}</button>` : ''}`,
     html: `
     <div class="card card-pad rise">
-      <div class="profile"><div class="avatar">${esc(initials(c.nome))}</div><div style="flex:1"><h2>${esc(c.nome)}</h2><div class="muted">${esc(c.cpf)}${c.telefone ? ' · ' + esc(c.telefone) : ''}</div></div>${LOAN_BADGE[i.status]}</div>
+      <div class="profile"><div class="avatar">${esc(initials(c.nome))}</div><div style="flex:1"><h2>${esc(c.nome)}</h2><div class="muted">Contrato Nº ${contractNo(c)} · ${esc(c.cpf)}${c.telefone ? ' · ' + esc(c.telefone) : ''}</div></div>${blocked(c) ? '<span class="badge b-dark plain">Lista negra</span>' : ''}${LOAN_BADGE[i.status]}</div>
+      ${blocked(c) ? `<div class="notice dark mt">${ico('ban')}<div><b>Na lista negra</b> desde ${fmtDate(c.listaNegra.em)} (por ${esc(c.listaNegra.por)}): ${esc(c.listaNegra.motivo)}</div></div>` : ''}
       <div class="kv" style="margin-top:22px;padding-top:20px;border-top:1px solid var(--line-2)">
         <div><span>Endereço</span><b>${esc(end || '—')}</b></div>
         <div><span>Nascimento</span><b>${fmtDate(c.nascimento)}</b></div>
@@ -857,6 +927,8 @@ function viewCliente(id) {
           onConfirm() { const it = L.itens.find(x => x.n === +b.dataset.undo); Object.assign(it, { pago: false, pagoEm: null, pagoPor: null }); render({ keepScroll: true }); persist(api.saveClient(c), 'Pagamento desfeito.'); },
         });
       });
+      $('#bl') && ($('#bl').onclick = () => blacklistModal(c));
+      $('#unbl') && ($('#unbl').onclick = () => unblacklist(c));
       $('#del') && ($('#del').onclick = () => modal({
         title: 'Excluir cliente?', text: `A ficha de ${c.nome} e todo o histórico de parcelas serão removidos. Essa ação não pode ser desfeita.`, confirm: 'Excluir', danger: true,
         onConfirm() { persist(api.removeClient(c.id), 'Cliente excluído.'); go('#/clientes'); },
@@ -877,43 +949,220 @@ function payModal(c, n) {
   });
 }
 
-/* ---------- Cobrança ---------- */
-let cobTab = 'atrasada';
+/* ---------- Cobrança (cartões por dia) ---------- */
+const COB_BADGE = {
+  paga: '<span class="badge b-ok">Pago</span>', atrasada: '<span class="badge b-bad">Atrasado</span>',
+  hoje: '<span class="badge b-info">Pendente</span>', pendente: '<span class="badge b-info">Pendente</span>',
+};
+function cobCard(x) {
+  const { c, it, st } = x;
+  const wa = !it.pago ? waLink(c, it) : null;
+  const dias = st === 'atrasada' ? daysBetween(it.venc, todayISO()) : 0;
+  return `<article class="cob-card ${st}">
+    <div class="cc-head">${COB_BADGE[st]}${blocked(c) ? '<span class="badge b-dark plain">Lista negra</span>' : ''}${dias ? `<span class="cc-late">${dias} dia(s)</span>` : ''}
+      <a class="cc-edit" href="#/editar/${c.id}" title="Editar ficha">${ico('edit')}</a></div>
+    <a class="cc-name" href="#/cliente/${c.id}">${esc(c.nome)}</a>
+    <div class="cc-sub">Contrato Nº ${contractNo(c)} · ${it.n}ª parcela de ${c.loan.qtd} · ${PERIODOS[c.loan.periodicidade]}</div>
+    <a class="cc-link" href="#/cliente/${c.id}">Ver todas as parcelas</a>
+    <dl class="cc-rows">
+      <div><dt>${it.pago ? 'Pago em' : 'Deve ser pago em'}</dt><dd>${fmtDate(it.pago ? it.pagoEm : it.venc)}</dd></div>
+      <div><dt>Valor investido</dt><dd>${brl(capParcela(c))}</dd></div>
+      <div><dt>Juros a receber</dt><dd>${brl(jurParcela(c))}</dd></div>
+      <div><dt>Funcionário</dt><dd>${esc(it.pago ? it.pagoPor || c.cadastradoPorNome : c.cadastradoPorNome)}</dd></div>
+    </dl>
+    <div class="cc-total"><span>Total da parcela</span><b>${brl(it.valor)}</b></div>
+    <div class="cc-actions">${it.pago
+      ? `<button class="btn sm ghost" data-undo="${c.id}:${it.n}">${ico('undo')}Desfazer</button>`
+      : `${wa ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${wa}">${ico('whats')}Cobrar</a>` : ''}<button class="btn sm ok" data-pay="${c.id}:${it.n}">${ico('check')}Receber</button>`}</div>
+  </article>`;
+}
+function bindCards(root = document) {
+  $$('[data-pay]', root).forEach(b => { b.onclick = () => { const [cid, n] = b.dataset.pay.split(':'); payModal(db.clients.find(c => c.id === cid), +n); }; });
+  $$('[data-undo]', root).forEach(b => {
+    b.onclick = () => {
+      const [cid, n] = b.dataset.undo.split(':'); const c = db.clients.find(x => x.id === cid);
+      modal({
+        title: 'Desfazer pagamento?', text: `${c.nome} · parcela ${n} voltará a ficar em aberto.`, confirm: 'Desfazer', danger: true,
+        onConfirm() { Object.assign(c.loan.itens.find(i => i.n === +n), { pago: false, pagoEm: null, pagoPor: null }); render({ keepScroll: true }); persist(api.saveClient(c), 'Pagamento desfeito.'); },
+      });
+    };
+  });
+}
+let cob = { dia: null, tab: 'todos', atrasadas: true, q: '' };
 function viewCobranca() {
   const t = todayISO();
-  const all = allInstallments().filter(x => !x.it.pago);
-  const groups = {
-    atrasada: all.filter(x => x.st === 'atrasada'),
-    hoje: all.filter(x => x.st === 'hoje'),
-    semana: all.filter(x => x.st === 'pendente' && daysBetween(t, x.it.venc) <= 7),
-    todas: all,
-  };
-  const labels = { atrasada: 'Atrasadas', hoje: 'Vencem hoje', semana: 'Próximos 7 dias', todas: 'Todas em aberto' };
+  if (!cob.dia) cob.dia = t;
+  const dia = cob.dia;
+  const all = allInstallments();
+  const doDia = all.filter(x => x.it.venc === dia);
+  const atrasadas = cob.atrasadas ? all.filter(x => x.st === 'atrasada' && x.it.venc < dia) : [];
+  const base = [...atrasadas, ...doDia];
   const sum = a => a.reduce((s, x) => s + x.it.valor, 0);
-  const rows = () => {
-    const list = [...groups[cobTab]].sort((a, b) => a.it.venc.localeCompare(b.it.venc));
-    if (!list.length) return `<tr><td colspan="6">${emptyHTML('check', 'Tudo em ordem por aqui', 'Nenhuma parcela nesta lista.')}</td></tr>`;
-    return list.map(x => {
-      const wa = waLink(x.c, x.it);
-      const dias = daysBetween(x.it.venc, t);
-      return `<tr><td><a class="cell-user" href="#/cliente/${x.c.id}"><div class="avatar">${esc(initials(x.c.nome))}</div><div><b>${esc(x.c.nome)}</b><span>${esc(x.c.telefone || x.c.cpf)}</span></div></a></td>
-        <td>${x.it.n}/${x.c.loan.qtd}</td><td>${fmtDate(x.it.venc)}</td>
-        <td>${x.st === 'atrasada' ? `<span class="badge b-bad">${dias} dia(s)</span>` : ST_BADGE[x.st]}</td>
-        <td class="num"><b>${brl(x.it.valor)}</b></td>
-        <td><div class="row-actions">${wa ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${wa}">${ico('whats')}<span class="hide-sm">WhatsApp</span></a>` : ''}
-        <button class="btn sm ok" data-pay="${x.c.id}:${x.it.n}">${ico('check')}Receber</button></div></td></tr>`;
-    }).join('');
+  const lists = { todos: base, pendentes: base.filter(x => !x.it.pago), pagos: base.filter(x => x.it.pago) };
+  const shift = k => toISO(new Date(parseISO(dia).getTime() + k * 86400000));
+  const cards = () => {
+    const q = cob.q.toLowerCase();
+    const list = lists[cob.tab].filter(x => !q || x.c.nome.toLowerCase().includes(q) || String(contractNo(x.c)) === q)
+      .sort((a, b) => a.it.venc.localeCompare(b.it.venc) || a.c.nome.localeCompare(b.c.nome));
+    return list.length ? list.map(cobCard).join('') : `<div class="card cc-empty">${emptyHTML('check', 'Nenhuma cobrança aqui', 'Escolha outro dia ou filtro.')}</div>`;
   };
-  const kpi = (k, icon, cls = '') => `<div class="card kpi rise ${cls}"><div class="k-label"><span class="k-ico">${ico(icon)}</span>${labels[k]}</div><div class="k-value">${brl(sum(groups[k]))}</div><div class="k-foot">${groups[k].length} parcela(s)</div></div>`;
+  const dLabel = parseISO(dia).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
   return {
-    title: 'Cobrança', sub: 'Parcelas em aberto, atrasos e lembretes por WhatsApp',
-    html: `<div class="grid g-kpi">${kpi('atrasada', 'alert', 'feature')}${kpi('hoje', 'clock')}${kpi('semana', 'bell')}${kpi('todas', 'wallet')}</div>
-    <div class="card mt rise"><div class="toolbar"><div class="tabs" id="tabs">${Object.keys(groups).map(k => `<button data-k="${k}" class="${k === cobTab ? 'active' : ''}">${labels[k]}<span class="count">${groups[k].length}</span></button>`).join('')}</div></div>
-      <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Parcela</th><th>Vencimento</th><th>Situação</th><th class="num">Valor</th><th></th></tr></thead><tbody id="rows">${rows()}</tbody></table></div></div>`,
+    title: 'Cobrança', sub: `${dia === t ? 'Hoje · ' : ''}${dLabel}`,
+    html: `
+    <div class="card rise cob-bar">
+      <div class="cb-date">
+        <button class="btn" data-shift="-1">${ico('left')}<span class="hide-sm">Dia anterior</span></button>
+        <input type="date" id="cob-dia" value="${dia}">
+        <button class="btn" data-shift="1"><span class="hide-sm">Próximo dia</span>${ico('right')}</button>
+        ${dia !== t ? '<button class="btn primary" id="cob-hoje">Hoje</button>' : ''}
+      </div>
+      <div class="cb-sum"><div><span>A cobrar</span><b>${brl(sum(lists.pendentes))}</b></div><div><span>Recebido</span><b class="t-ok">${brl(sum(lists.pagos))}</b></div><div><span>Parcelas</span><b>${base.length}</b></div></div>
+    </div>
+    <div class="toolbar plain mt">
+      <div class="tabs" id="tabs">${[['todos', 'Todos'], ['pendentes', 'Pendentes'], ['pagos', 'Pagos']].map(([k, l]) => `<button data-k="${k}" class="${k === cob.tab ? 'active' : ''}">${l}<span class="count">${lists[k].length}</span></button>`).join('')}</div>
+      <label class="check"><input type="checkbox" id="cob-atr" ${cob.atrasadas ? 'checked' : ''}> Incluir atrasadas de dias anteriores</label>
+      <div class="search">${ico('search')}<input id="q" placeholder="Buscar cliente ou nº do contrato…" value="${esc(cob.q)}"></div>
+    </div>
+    <div class="cards-grid" id="cards">${cards()}</div>`,
     mount() {
-      const bind = () => $$('[data-pay]').forEach(b => { b.onclick = () => { const [cid, n] = b.dataset.pay.split(':'); payModal(db.clients.find(c => c.id === cid), +n); }; });
-      bind();
-      $$('#tabs button').forEach(b => { b.onclick = () => { cobTab = b.dataset.k; $$('#tabs button').forEach(x => x.classList.toggle('active', x === b)); $('#rows').innerHTML = rows(); bind(); }; });
+      bindCards();
+      const redraw = () => { $('#cards').innerHTML = cards(); bindCards($('#cards')); };
+      $$('[data-shift]').forEach(b => { b.onclick = () => { cob.dia = shift(+b.dataset.shift); render({ keepScroll: true }); }; });
+      $('#cob-dia').onchange = e => { if (e.target.value) { cob.dia = e.target.value; render({ keepScroll: true }); } };
+      $('#cob-hoje') && ($('#cob-hoje').onclick = () => { cob.dia = t; render({ keepScroll: true }); });
+      $('#cob-atr').onchange = e => { cob.atrasadas = e.target.checked; render({ keepScroll: true }); };
+      $('#q').oninput = e => { cob.q = e.target.value; redraw(); };
+      $$('#tabs button').forEach(b => { b.onclick = () => { cob.tab = b.dataset.k; $$('#tabs button').forEach(x => x.classList.toggle('active', x === b)); redraw(); }; });
+    },
+  };
+}
+
+/* ---------- Atrasados ---------- */
+function viewAtrasados() {
+  const list = allInstallments().filter(x => x.st === 'atrasada').sort((a, b) => a.it.venc.localeCompare(b.it.venc));
+  const total = list.reduce((s, x) => s + x.it.valor, 0);
+  const juros = list.reduce((s, x) => s + jurParcela(x.c), 0);
+  const clientes = new Set(list.map(x => x.c.id)).size;
+  const maior = list.length ? daysBetween(list[0].it.venc, todayISO()) : 0;
+  const k = (icon, l, v, f, cls = '') => `<div class="card kpi rise ${cls}"><div class="k-label"><span class="k-ico">${ico(icon)}</span>${l}</div><div class="k-value">${v}</div><div class="k-foot">${f}</div></div>`;
+  return {
+    title: 'Atrasados', sub: 'Todas as parcelas vencidas e não pagas',
+    html: `<div class="grid g-kpi">${k('alert', 'Total em atraso', brl(total), `${list.length} parcela(s)`, 'danger')}${k('coins', 'Juros atrasados', brl(juros), 'Parte de juros')}${k('users', 'Clientes', clientes, 'com parcelas vencidas')}${k('clock', 'Maior atraso', `${maior} dia(s)`, list.length ? `desde ${fmtDate(list[0].it.venc)}` : '—')}</div>
+      <div class="cards-grid mt">${list.length ? list.map(cobCard).join('') : `<div class="card cc-empty">${emptyHTML('check', 'Nenhuma parcela atrasada', 'Tudo em dia por aqui!')}</div>`}</div>`,
+    mount() { bindCards(); },
+  };
+}
+
+/* ---------- Lista negra ---------- */
+function blacklistModal(c) {
+  modal({
+    title: 'Adicionar à lista negra', text: `${c.nome} · CPF ${c.cpf}. Um novo cadastro com este CPF será bloqueado.`, confirm: 'Adicionar', danger: true,
+    body: '<div class="field"><label>Motivo</label><input name="motivo" placeholder="Ex.: não paga há 3 meses, sumiu, golpe…" autocomplete="off"></div>',
+    onConfirm(form) {
+      const motivo = form.elements.motivo.value.trim();
+      if (!motivo) { toast('Informe o motivo.', true); return false; }
+      c.listaNegra = { motivo, em: todayISO(), por: currentUser().nome };
+      render({ keepScroll: true }); persist(api.saveClient(c), 'Cliente adicionado à lista negra.');
+    },
+  });
+}
+function unblacklist(c) {
+  modal({
+    title: 'Remover da lista negra?', text: `${c.nome} voltará a poder fazer novos empréstimos.`, confirm: 'Remover',
+    onConfirm() { c.listaNegra = null; render({ keepScroll: true }); persist(api.saveClient(c), 'Cliente removido da lista negra.'); },
+  });
+}
+function viewListaNegra() {
+  const list = db.clients.filter(blocked).sort((a, b) => b.listaNegra.em.localeCompare(a.listaNegra.em));
+  const rows = list.map(c => `<tr>
+    <td><a class="cell-user" href="#/cliente/${c.id}"><div class="avatar dark">${esc(initials(c.nome))}</div><div><b>${esc(c.nome)}</b><span>${esc(c.cpf)}</span></div></a></td>
+    <td>${esc(c.listaNegra.motivo)}</td><td class="hide-sm">${fmtDate(c.listaNegra.em)}<div class="muted" style="font-size:12px">por ${esc(c.listaNegra.por)}</div></td>
+    <td class="num">${brl(loanInfo(c).saldo)}</td>
+    <td><div class="row-actions">${isAdmin() ? `<button class="btn sm" data-un="${c.id}">Remover</button>` : ''}</div></td></tr>`).join('');
+  return {
+    title: 'Lista negra', sub: 'Clientes bloqueados para novos empréstimos',
+    html: `<div class="notice">${ico('ban')}<div>Para incluir alguém, abra a ficha do cliente e clique em <b>Lista negra</b>. Ao cadastrar um CPF que está na lista, o sistema bloqueia o novo empréstimo.</div></div>
+    <div class="card mt rise"><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Motivo</th><th class="hide-sm">Desde</th><th class="num">Saldo devedor</th><th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="5">${emptyHTML('ban', 'Lista negra vazia', 'Nenhum cliente bloqueado.')}</td></tr>`}</tbody></table></div></div>`,
+    mount() { $$('[data-un]').forEach(b => { b.onclick = () => unblacklist(db.clients.find(c => c.id === b.dataset.un)); }); },
+  };
+}
+
+/* ---------- Períodos (Faturamento e Histórico) ---------- */
+const PERIODS = [['hoje', 'Hoje'], ['7d', '7 dias'], ['mes', 'Este mês'], ['ano', 'Este ano'], ['tudo', 'Tudo']];
+function periodRange(k) {
+  const t = new Date(), T = toISO(t);
+  if (k === 'hoje') return [T, T];
+  if (k === '7d') return [toISO(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6)), T];
+  if (k === 'mes') return [`${T.slice(0, 7)}-01`, T];
+  if (k === 'ano') return [`${T.slice(0, 4)}-01-01`, T];
+  return ['0000-00-00', '9999-12-31'];
+}
+const periodTabs = cur => `<div class="tabs" id="ptabs">${PERIODS.map(([k, l]) => `<button data-p="${k}" class="${k === cur ? 'active' : ''}">${l}</button>`).join('')}</div>`;
+
+/* ---------- Faturamento ---------- */
+let fatP = 'mes';
+function viewFaturamento() {
+  const [a, b] = periodRange(fatP);
+  const all = allInstallments();
+  const pagos = all.filter(x => x.it.pago && x.it.pagoEm >= a && x.it.pagoEm <= b);
+  const previstas = all.filter(x => x.it.venc >= a && x.it.venc <= b);
+  const rec = pagos.reduce((s, x) => s + x.it.valor, 0);
+  const cap = pagos.reduce((s, x) => s + capParcela(x.c), 0);
+  const jur = rec - cap;
+  const prev = previstas.reduce((s, x) => s + x.it.valor, 0);
+  const prevPago = previstas.filter(x => x.it.pago).reduce((s, x) => s + x.it.valor, 0);
+  const novos = db.clients.filter(c => c.criadoEm.slice(0, 10) >= a && c.criadoEm.slice(0, 10) <= b);
+  const pct = prev ? Math.round((prevPago / prev) * 100) : 0;
+  const byEmp = {};
+  pagos.forEach(x => { const k = x.it.pagoPor || '—'; byEmp[k] = byEmp[k] || { n: 0, v: 0 }; byEmp[k].n++; byEmp[k].v += x.it.valor; });
+  const k = (icon, l, v, f, cls = '') => `<div class="card kpi rise ${cls}"><div class="k-label"><span class="k-ico">${ico(icon)}</span>${l}</div><div class="k-value">${v}</div><div class="k-foot">${f}</div></div>`;
+  return {
+    title: 'Faturamento', sub: 'Quanto entrou no caixa no período',
+    html: `<div class="toolbar plain">${periodTabs(fatP)}</div>
+    <div class="grid g-kpi">${k('trend', 'Recebido', brl(rec), `${pagos.length} parcela(s) paga(s)`, 'feature')}${k('wallet', 'Capital recuperado', brl(cap), 'Volta do valor investido')}${k('coins', 'Juros recebidos', brl(jur), 'Lucro no período')}${k('userplus', 'Novos empréstimos', brl(novos.reduce((s, c) => s + c.loan.valor, 0)), `${novos.length} cliente(s) novo(s)`)}</div>
+    <div class="grid g-2e mt">
+      <div class="card card-pad rise"><h3>Previsto x recebido</h3><div class="muted" style="font-size:12.5px">Parcelas com vencimento no período</div>
+        <div class="big-pct">${pct}%</div><div class="progress lg"><i style="width:${pct}%"></i></div>
+        <div class="summary" style="position:static;margin-top:10px"><div class="s-row"><span>Previsto</span><b>${brl(prev)}</b></div><div class="s-row"><span>Já recebido</span><b class="t-ok">${brl(prevPago)}</b></div><div class="s-row"><span>Falta receber</span><b>${brl(prev - prevPago)}</b></div></div></div>
+      <div class="card rise"><div class="card-head"><div><h3>Recebimentos por funcionário</h3><div class="muted">Quem registrou os pagamentos</div></div></div>
+        <div class="list" style="margin-top:10px">${Object.keys(byEmp).length ? Object.entries(byEmp).sort((x, y) => y[1].v - x[1].v).map(([n, r]) => `<div class="list-item"><div class="avatar">${esc(initials(n))}</div><div class="grow"><b>${esc(n)}</b><span>${r.n} parcela(s)</span></div><b>${brl(r.v)}</b></div>`).join('') : emptyHTML('chart', 'Nenhum recebimento no período', 'Escolha outro período.')}</div></div>
+    </div>`,
+    mount() { $$('#ptabs button').forEach(b => { b.onclick = () => { fatP = b.dataset.p; render({ keepScroll: true }); }; }); },
+  };
+}
+
+/* ---------- Histórico de cobranças ---------- */
+let hist = { p: 'mes', q: '' };
+function viewHistorico() {
+  const [a, b] = periodRange(hist.p);
+  const q = hist.q.toLowerCase();
+  const list = allInstallments().filter(x => x.it.pago && x.it.pagoEm >= a && x.it.pagoEm <= b && (!q || x.c.nome.toLowerCase().includes(q)))
+    .sort((x, y) => y.it.pagoEm.localeCompare(x.it.pagoEm) || x.c.nome.localeCompare(y.c.nome));
+  const tot = list.reduce((s, x) => s + x.it.valor, 0), cap = list.reduce((s, x) => s + capParcela(x.c), 0);
+  const rows = list.map(x => `<tr class="click" data-id="${x.c.id}"><td>${fmtDate(x.it.pagoEm)}</td><td><b>${esc(x.c.nome)}</b><div class="muted" style="font-size:12px">Contrato Nº ${contractNo(x.c)}</div></td>
+    <td>${x.it.n}/${x.c.loan.qtd}</td><td class="num">${brl(x.it.valor)}</td><td class="num hide-sm">${brl(capParcela(x.c))}</td><td class="num hide-sm">${brl(jurParcela(x.c))}</td><td class="hide-sm">${esc(x.it.pagoPor || '—')}</td></tr>`).join('');
+  return {
+    title: 'Histórico', sub: 'Todas as parcelas recebidas',
+    actions: `<button class="btn" id="xls">${ico('excel')}<span class="hide-sm">Exportar Excel</span></button>`,
+    html: `<div class="toolbar plain">${periodTabs(hist.p)}<div class="search">${ico('search')}<input id="q" placeholder="Buscar cliente…" value="${esc(hist.q)}"></div></div>
+    <div class="card rise"><div class="table-wrap"><table><thead><tr><th>Pago em</th><th>Cliente</th><th>Parcela</th><th class="num">Valor</th><th class="num hide-sm">Capital</th><th class="num hide-sm">Juros</th><th class="hide-sm">Recebido por</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="7">${emptyHTML('history', 'Nenhum pagamento no período', 'Os recebimentos aparecerão aqui.')}</td></tr>`}</tbody>
+    ${list.length ? `<tfoot><tr><td colspan="3">${list.length} pagamento(s)</td><td class="num">${brl(tot)}</td><td class="num hide-sm">${brl(cap)}</td><td class="num hide-sm">${brl(tot - cap)}</td><td class="hide-sm"></td></tr></tfoot>` : ''}</table></div></div>`,
+    mount() {
+      $$('#ptabs button').forEach(b => { b.onclick = () => { hist.p = b.dataset.p; render({ keepScroll: true }); }; });
+      $('#q').onchange = e => { hist.q = e.target.value; render({ keepScroll: true }); };
+      $$('tr[data-id]').forEach(tr => { tr.onclick = () => go(`#/cliente/${tr.dataset.id}`); });
+      $('#xls').onclick = () => {
+        const n = v => v.toFixed(2).replace('.', ',');
+        const csv = [['Pago em', 'Cliente', 'CPF', 'Contrato', 'Parcela', 'Valor', 'Capital', 'Juros', 'Recebido por'].join(';'),
+          ...list.map(x => [fmtDate(x.it.pagoEm), x.c.nome, x.c.cpf, contractNo(x.c), `${x.it.n}/${x.c.loan.qtd}`, n(x.it.valor), n(capParcela(x.c)), n(jurParcela(x.c)), x.it.pagoPor || ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'))].join('\r\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = `historico-${todayISO()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+        toast('Planilha exportada.');
+      };
     },
   };
 }
@@ -1039,6 +1288,7 @@ function viewConfig() {
       <div class="card card-pad rise"><div class="section-title"><span class="n">1</span><div><h3>Empresa</h3><p>Nome exibido no sistema e nas mensagens de cobrança</p></div></div>
         <div class="form-grid"><div class="field c-6"><label>Nome da empresa</label><input name="empresa" value="${esc(s.empresa)}"></div>
         <div class="field c-3"><label>Valor do empréstimo (R$)</label><input name="valor" type="number" min="1" step="0.01" value="${s.valorEmprestimo}"></div>
+        <div class="field c-3"><label>Capital inicial em caixa (R$)</label><input name="caixa" type="number" step="0.01" value="${+s.caixaInicial || 0}"></div>
         <div class="field c-3"><label>Periodicidade padrão</label><select name="periodicidade">${Object.entries(PERIODOS).map(([k, l]) => `<option value="${k}" ${k === s.periodicidade ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div></div>
       <div class="card card-pad rise"><div class="section-title"><span class="n">2</span><div><h3>Formas de pagamento</h3><p>Valem para novos contratos; contratos existentes não mudam</p></div></div>${planRows}
         <div style="display:flex;justify-content:flex-end"><button class="btn primary">${ico('check')}Salvar configurações</button></div></div>
@@ -1055,7 +1305,7 @@ function viewConfig() {
         if (!(valor > 0)) return toast('Informe um valor de empréstimo válido.', true);
         const planos = s.planos.map((p, i) => ({ ...p, nome: d[`pn${i}`].trim() || p.nome, qtd: Math.round(+d[`pq${i}`]), valorParcela: +d[`pv${i}`] }));
         if (planos.some(p => !(p.qtd > 0) || !(p.valorParcela > 0))) return toast('Revise as formas de pagamento.', true);
-        Object.assign(s, { empresa: d.empresa.trim() || s.empresa, valorEmprestimo: valor, periodicidade: d.periodicidade, planos });
+        Object.assign(s, { empresa: d.empresa.trim() || s.empresa, caixaInicial: +d.caixa || 0, valorEmprestimo: valor, periodicidade: d.periodicidade, planos });
         render(); persist(api.saveSettings(), 'Configurações salvas.');
       };
       $('#exp').onclick = () => {
