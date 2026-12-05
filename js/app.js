@@ -103,8 +103,8 @@ const DEFAULT_DB = () => ({
     periodicidade: 'mensal',
     caixaInicial: 0,
     planos: [
-      { id: 'p10', nome: 'Plano 10x', qtd: 10, valorParcela: 36 },
-      { id: 'p24', nome: 'Plano 24x', qtd: 24, valorParcela: 10 },
+      { id: 'p10', nome: 'Modalidade 1', qtd: 10, valorParcela: 32 },
+      { id: 'p15', nome: 'Modalidade 2', qtd: 15, valorParcela: 25 },
     ],
   },
   users: [],
@@ -114,9 +114,15 @@ let db = load();
 function load() {
   try {
     const raw = JSON.parse(LS.getItem(STORE_KEY));
-    if (raw && raw.settings && Array.isArray(raw.users)) return raw;
+    if (raw && raw.settings && Array.isArray(raw.users)) return migrate(raw);
   } catch (e) { /* dados corrompidos: começa do zero */ }
   return DEFAULT_DB();
+}
+function migrate(d) {
+  const old = JSON.stringify((d.settings.planos || []).map(p => [p.qtd, p.valorParcela]));
+  if (old === '[[10,36],[24,10]]') d.settings.planos = DEFAULT_DB().settings.planos;
+  if (d.settings.caixaInicial == null) d.settings.caixaInicial = 0;
+  return d;
 }
 function save() { if (!REMOTE) LS.setItem(STORE_KEY, JSON.stringify(db)); }
 
@@ -194,7 +200,7 @@ const api = {
       sb.from('clientes').select('dados'),
     ]);
     const c = must(cfg);
-    if (c[0]) db.settings = { ...DEFAULT_DB().settings, ...c[0].dados };
+    if (c[0]) db.settings = migrate({ settings: { ...DEFAULT_DB().settings, ...c[0].dados } }).settings;
     db.users = must(perfis).map(mapPerfil);
     db.clients = must(cli).map(r => r.dados);
     me = db.users.find(u => u.id === me.id) || null;
@@ -489,7 +495,7 @@ function shell(app, user, route, v) {
           <div class="cx-val"><b class="${cx < 0 ? 'neg' : ''}">${caixaOculto ? 'R$ ••••••' : brl(cx)}</b>
             <button class="btn ghost icon-btn" id="cx-eye" title="${caixaOculto ? 'Mostrar' : 'Ocultar'} valor">${ico(caixaOculto ? 'eyeoff' : 'eye')}</button></div>
         </div>
-        <div class="actions">${v.actions || ''}</div>
+        <div class="actions">${v.actions || ''}${isAdmin() ? `<a class="btn icon-btn ${route === 'config' ? 'primary' : ''}" href="#/config" title="Configurações">${ico('gear')}</a>` : ''}</div>
       </header>
       <div class="page-head"><h1>${esc(v.title)}</h1>${v.sub ? `<div class="sub">${esc(v.sub)}</div>` : ''}</div>
       <section class="content">${v.html}</section>

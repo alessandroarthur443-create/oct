@@ -592,3 +592,11 @@ input.invalid { border-color: var(--bad); box-shadow: 0 0 0 4px rgba(192, 68, 59
 @media (max-width: 560px) { .g-3 { grid-template-columns: 1fr; } }
 .btn.ok { background: linear-gradient(135deg, #c8ff4d, #a3f01f); color: #0b1430; border-color: transparent; }
 .btn.ok:hover { box-shadow: 0 0 0 4px rgba(163, 240, 31, .25); }
+
+/* Menu lateral: rola em telas baixas (notebooks) e fica mais compacto */
+.sidebar { overflow-y: auto; gap: 18px; padding: 20px 16px; scrollbar-width: thin; }
+.nav { gap: 2px; }
+.nav a { padding: 8px 12px; }
+.nav-label { margin: 8px 0 4px; }
+.sidebar-foot { padding-top: 6px; }
+.actions .icon-btn.primary svg { color: #fff; }

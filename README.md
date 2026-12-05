@@ -12,7 +12,9 @@ Sistema web com visual claro e premium para controlar empréstimos, fichas de cl
 - **Valor em caixa** no topo: alterna entre "capital + juros" e "só capital", e tem o botão 👁 para ocultar o valor.
 - **Dashboard:** investimento, total a receber, somente juros, recebido, em atraso, juros atrasados e a barra **"A saúde do seu negócio"** (em dia, atrasados, lista negra).
 - **Faturamento:** recebido, capital recuperado e juros recebidos, por período (hoje, 7 dias, mês, ano ou tudo).
-- **Empréstimos:** valor fixo de **R$ 200,00** com duas formas de pagamento parceladas, **10× R$ 36,00** ou **24× R$ 10,00**.
+- **Empréstimos:** valor fixo de **R$ 200,00** com duas modalidades de pagamento parcelado:
+  - **Modalidade 1:** 10× R$ 32,00 = R$ 320,00 (juros de R$ 120,00)
+  - **Modalidade 2:** 15× R$ 25,00 = R$ 375,00 (juros de R$ 175,00)
 - **Histórico:** todas as parcelas recebidas, com opção de **Exportar Excel**.
 - **Adicionar cliente:** CPF validado, endereço preenchido pelo CEP, número do contrato automático e **funcionário que cadastrou**.
 - **Lista de clientes**, com busca e filtros.
