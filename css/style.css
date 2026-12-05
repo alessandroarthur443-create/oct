@@ -476,3 +476,10 @@ input.invalid { border-color: var(--bad); box-shadow: 0 0 0 4px rgba(192, 68, 59
   body { background: #fff; }
   .card { box-shadow: none; }
 }
+
+/* ---------- Carregamento e sincronização ---------- */
+.boot { min-height: 100vh; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; color: var(--ink-3); padding: 20px; }
+.boot .brand-mark { animation: float 1.6s ease-in-out infinite; }
+.sync { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-3); padding: 10px 12px 0; }
+.sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.sync.on::before { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }

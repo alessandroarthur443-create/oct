@@ -94,7 +94,170 @@ function load() {
   } catch (e) { /* dados corrompidos: começa do zero */ }
   return DEFAULT_DB();
 }
-function save() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+function save() { if (!REMOTE) localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+
+/* ---------- Camada de dados: navegador (local) ou online (Supabase) ---------- */
+const CFG = window.LUMEN_CONFIG || {};
+const REMOTE = !!(CFG.supabaseUrl && CFG.supabaseKey);
+const EMAIL_DOMAIN = CFG.emailDomain || 'acesso.lumencredito.app';
+const cleanUser = u => String(u || '').trim().toLowerCase();
+const validUser = u => /^[a-z0-9._-]{3,30}$/.test(u);
+const toEmail = u => `${cleanUser(u)}@${EMAIL_DOMAIN}`;
+let sb = null, me = null, remoteHasUsers = false, channel = null, refreshTimer = null;
+
+const loadScript = src => new Promise((ok, fail) => {
+  const el = document.createElement('script');
+  el.src = src; el.onload = ok; el.onerror = () => fail(new Error('Não foi possível carregar a biblioteca do banco de dados. Verifique a internet.'));
+  document.head.appendChild(el);
+});
+const mapPerfil = r => ({ id: r.id, nome: r.nome, usuario: r.usuario, papel: r.papel, criadoEm: r.criado_em });
+const must = r => { if (r.error) throw r.error; return r.data; };
+function friendly(e) {
+  const m = String(e?.message || e || 'Erro desconhecido');
+  if (/already registered|already exists|duplicate key.*usuario/i.test(m)) return 'Este usuário já existe.';
+  if (/invalid login credentials/i.test(m)) return 'Usuário ou senha incorretos.';
+  if (/failed to fetch|network/i.test(m)) return 'Sem conexão com o banco de dados. Verifique a internet.';
+  if (/row-level security|permission denied/i.test(m)) return 'Você não tem permissão para esta ação.';
+  return m;
+}
+async function loadMe(id) {
+  const rows = must(await sb.from('perfis').select('*').eq('id', id));
+  me = rows[0] ? mapPerfil(rows[0]) : null;
+}
+function subscribe() {
+  if (channel) return;
+  const onChange = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => syncAndRender(), 400); };
+  channel = sb.channel('lumen-dados');
+  ['clientes', 'config', 'perfis'].forEach(t => channel.on('postgres_changes', { event: '*', schema: 'public', table: t }, onChange));
+  channel.subscribe();
+}
+/* Busca os dados mais recentes e redesenha a tela, sem atrapalhar quem está preenchendo um formulário. */
+async function syncAndRender() {
+  if (!REMOTE || !me) return;
+  const before = JSON.stringify([db.clients, db.settings, db.users]);
+  try { await api.refresh(); } catch (e) { return; }
+  if (!me) { render(); return; }
+  const route = location.hash.replace(/^#\/?/, '').split('/')[0];
+  if (before === JSON.stringify([db.clients, db.settings, db.users])) return;
+  if (['novo', 'editar', 'config'].includes(route) || $('#modal-root').innerHTML) return;
+  render({ keepScroll: true });
+}
+/* Salva em segundo plano; se falhar, avisa e recarrega o estado real. */
+async function persist(promise, okMsg) {
+  try { await promise; if (okMsg) toast(okMsg); }
+  catch (e) { toast(friendly(e), true); if (REMOTE) { await api.refresh().catch(() => {}); render({ keepScroll: true }); } }
+}
+
+const api = {
+  async init() {
+    if (!REMOTE) return;
+    await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) await loadMe(session.user.id);
+    if (me) { remoteHasUsers = true; await api.refresh(); subscribe(); }
+    else {
+      if (session) await sb.auth.signOut();
+      remoteHasUsers = !!must(await sb.rpc('tem_usuarios'));
+    }
+  },
+  hasUsers: () => (REMOTE ? remoteHasUsers : db.users.length > 0),
+  async refresh() {
+    if (!REMOTE || !me) return;
+    const [cfg, perfis, cli] = await Promise.all([
+      sb.from('config').select('dados').eq('id', 1),
+      sb.from('perfis').select('*').order('criado_em'),
+      sb.from('clientes').select('dados'),
+    ]);
+    const c = must(cfg);
+    if (c[0]) db.settings = { ...DEFAULT_DB().settings, ...c[0].dados };
+    db.users = must(perfis).map(mapPerfil);
+    db.clients = must(cli).map(r => r.dados);
+    me = db.users.find(u => u.id === me.id) || null;
+    if (!me) await api.logout();
+  },
+  async setupAdmin({ nome, usuario, senha }) {
+    usuario = cleanUser(usuario);
+    if (!REMOTE) {
+      const u = await makeUser({ nome, usuario, senha, papel: 'admin' });
+      db.users.push(u); save(); sessionStorage.setItem(SESSION_KEY, u.id); return u;
+    }
+    const { data, error } = await sb.auth.signUp({ email: toEmail(usuario), password: senha });
+    if (error) throw error;
+    if (!data.session) throw new Error('No Supabase, desative "Confirm email" (Authentication → Sign In / Providers → Email) e tente novamente.');
+    must(await sb.from('perfis').insert({ id: data.user.id, nome: nome.trim(), usuario, papel: 'admin' }));
+    must(await sb.from('config').upsert({ id: 1, dados: db.settings }));
+    await loadMe(data.user.id); remoteHasUsers = true;
+    await api.refresh(); subscribe(); return me;
+  },
+  async login(usuario, senha) {
+    usuario = cleanUser(usuario);
+    if (!REMOTE) {
+      const u = db.users.find(x => x.usuario === usuario);
+      if (!u || (await hashPw(senha, u.salt)) !== u.hash) throw new Error('Usuário ou senha incorretos.');
+      sessionStorage.setItem(SESSION_KEY, u.id); return u;
+    }
+    const { data, error } = await sb.auth.signInWithPassword({ email: toEmail(usuario), password: senha });
+    if (error) throw error;
+    await loadMe(data.user.id);
+    if (!me) { await sb.auth.signOut(); throw new Error('Este usuário não tem mais acesso ao sistema.'); }
+    await api.refresh(); subscribe(); return me;
+  },
+  async logout() {
+    if (!REMOTE) { sessionStorage.removeItem(SESSION_KEY); return; }
+    me = null;
+    if (channel) { sb.removeChannel(channel); channel = null; }
+    await sb.auth.signOut().catch(() => {});
+    db = DEFAULT_DB();
+  },
+  async createUser({ nome, usuario, senha, papel }) {
+    usuario = cleanUser(usuario);
+    if (db.users.some(u => u.usuario === usuario)) throw new Error('Este usuário já existe.');
+    if (!REMOTE) { db.users.push(await makeUser({ nome, usuario, senha, papel })); save(); return; }
+    // Cliente separado para não trocar a sessão do administrador logado.
+    const tmp = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'lumen-novo-usuario' } });
+    const { data, error } = await tmp.auth.signUp({ email: toEmail(usuario), password: senha });
+    if (error) throw error;
+    if (!data.user || (data.user.identities && !data.user.identities.length)) throw new Error('Este usuário já existe.');
+    must(await sb.from('perfis').insert({ id: data.user.id, nome: nome.trim(), usuario, papel }));
+    await tmp.auth.signOut().catch(() => {});
+    await api.refresh();
+  },
+  async setPassword(u, senha) {
+    if (!REMOTE) { u.salt = uid() + uid(); u.hash = await hashPw(senha, u.salt); save(); return; }
+    if (u.id === me.id) { const { error } = await sb.auth.updateUser({ password: senha }); if (error) throw error; }
+    else must(await sb.rpc('definir_senha', { uid: u.id, senha }));
+  },
+  async removeUser(u) {
+    db.users = db.users.filter(x => x.id !== u.id);
+    if (!REMOTE) { save(); return; }
+    must(await sb.rpc('remover_usuario', { uid: u.id }));
+  },
+  async saveClient(c) {
+    if (!REMOTE) { save(); return; }
+    must(await sb.from('clientes').upsert({ id: c.id, dados: c, atualizado_em: new Date().toISOString() }));
+  },
+  async removeClient(id) {
+    db.clients = db.clients.filter(x => x.id !== id);
+    if (!REMOTE) { save(); return; }
+    must(await sb.from('clientes').delete().eq('id', id));
+  },
+  async saveSettings() {
+    if (!REMOTE) { save(); return; }
+    must(await sb.from('config').upsert({ id: 1, dados: db.settings }));
+  },
+  async importData(data) {
+    if (!REMOTE) { db = data; save(); if (!currentUser()) sessionStorage.removeItem(SESSION_KEY); return; }
+    db.settings = data.settings; db.clients = data.clients;
+    must(await sb.from('config').upsert({ id: 1, dados: data.settings }));
+    if (data.clients.length) must(await sb.from('clientes').upsert(data.clients.map(c => ({ id: c.id, dados: c, atualizado_em: new Date().toISOString() }))));
+  },
+  async clearClients() {
+    db.clients = [];
+    if (!REMOTE) { save(); return; }
+    must(await sb.from('clientes').delete().neq('id', ''));
+  },
+};
 
 /* ---------- Autenticação ---------- */
 async function hashPw(pw, salt) {
@@ -106,7 +269,7 @@ async function makeUser({ nome, usuario, senha, papel }) {
   const salt = uid() + uid();
   return { id: uid(), nome: nome.trim(), usuario: usuario.trim().toLowerCase(), papel, salt, hash: await hashPw(senha, salt), criadoEm: new Date().toISOString() };
 }
-const currentUser = () => db.users.find(u => u.id === sessionStorage.getItem(SESSION_KEY));
+const currentUser = () => (REMOTE ? me : db.users.find(u => u.id === sessionStorage.getItem(SESSION_KEY)));
 const isAdmin = () => currentUser()?.papel === 'admin';
 
 /* ---------- Regras de negócio ---------- */
@@ -207,11 +370,11 @@ function modal({ title, text = '', body = '', confirm = 'Confirmar', danger = fa
 
 /* ---------- Roteamento ---------- */
 const go = h => { location.hash = h; };
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => { render(); syncAndRender(); });
 
-function render() {
+function render(opts = {}) {
   const app = $('#app');
-  if (!db.users.length) return viewSetup(app);
+  if (!api.hasUsers()) return viewSetup(app);
   const user = currentUser();
   if (!user) return viewLogin(app);
 
@@ -225,7 +388,7 @@ function render() {
   const v = view(arg, route);
   shell(app, user, route, v);
   v.mount?.();
-  window.scrollTo(0, 0);
+  if (!opts.keepScroll) window.scrollTo(0, 0);
 }
 
 function shell(app, user, route, v) {
@@ -256,6 +419,7 @@ function shell(app, user, route, v) {
           <div class="who"><b>${esc(user.nome)}</b><span>${user.papel === 'admin' ? 'Administrador' : 'Funcionário'}</span></div>
           <button class="btn ghost icon-btn" id="logout" title="Sair">${ico('logout')}</button>
         </div>
+        <div class="sync ${REMOTE ? 'on' : ''}">${REMOTE ? 'Sincronizado online' : 'Salvo só neste navegador'}</div>
       </div>
     </aside>
     <div class="overlay" id="overlay"></div>
@@ -271,7 +435,11 @@ function shell(app, user, route, v) {
   const sh = $('.shell');
   $('#menu').onclick = () => sh.classList.toggle('open');
   $('#overlay').onclick = () => sh.classList.remove('open');
-  $('#logout').onclick = () => { sessionStorage.removeItem(SESSION_KEY); go('#/'); render(); };
+  $('#logout').onclick = async () => {
+    await api.logout();
+    // Trocar o endereço já redesenha a tela (evento hashchange); desenhar duas vezes apagaria o que for digitado.
+    if (location.hash && location.hash !== '#/') go('#/'); else render();
+  };
 }
 const brandHTML = () => `<div class="brand"><div class="brand-mark"></div><div class="brand-name">${esc(db.settings.empresa)}<small>Gestão de crédito</small></div></div>`;
 
@@ -300,17 +468,18 @@ function viewSetup(app) {
       <div class="field"><label>Senha</label><input name="senha" type="password" required autocomplete="new-password" placeholder="mínimo 6 caracteres"></div>
       <div class="field"><label>Confirmar senha</label><input name="senha2" type="password" required autocomplete="new-password"></div>
       <button class="btn primary">Criar conta e entrar</button>
-      <div class="auth-foot">Os dados ficam salvos com segurança neste navegador.</div>
+      <div class="auth-foot">${REMOTE ? 'Os dados ficam salvos com segurança no banco de dados online.' : 'Os dados ficam salvos neste navegador.'}</div>
     </form></div></div>`;
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    if (!f.nome.trim() || !f.usuario.trim()) return toast('Preencha nome e usuário.', true);
+    if (!f.nome.trim()) return toast('Preencha o nome.', true);
+    if (!validUser(cleanUser(f.usuario))) return toast('Usuário: 3 a 30 letras, números, ponto, hífen ou _ (sem espaços).', true);
     if (f.senha.length < 6) return toast('A senha precisa ter ao menos 6 caracteres.', true);
     if (f.senha !== f.senha2) return toast('As senhas não conferem.', true);
-    const u = await makeUser({ ...f, papel: 'admin' });
-    db.users.push(u); save();
-    sessionStorage.setItem(SESSION_KEY, u.id);
+    const btn = $('#f button'); btn.disabled = true;
+    let u;
+    try { u = await api.setupAdmin(f); } catch (err) { btn.disabled = false; return toast(friendly(err), true); }
     go('#/dashboard'); render();
     toast(`Bem-vindo(a), ${u.nome.split(' ')[0]}!`);
   };
@@ -329,9 +498,8 @@ function viewLogin(app) {
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
-    const u = db.users.find(x => x.usuario === f.usuario.trim().toLowerCase());
-    if (!u || (await hashPw(f.senha, u.salt)) !== u.hash) return toast('Usuário ou senha incorretos.', true);
-    sessionStorage.setItem(SESSION_KEY, u.id);
+    const btn = $('#f button'); btn.disabled = true;
+    try { await api.login(f.usuario, f.senha); } catch (err) { btn.disabled = false; return toast(friendly(err), true); }
     if (!location.hash || location.hash === '#/') go('#/dashboard');
     render();
   };
@@ -606,12 +774,12 @@ function viewForm(id, route) {
         };
         if (editing) {
           Object.assign(c, dados, { atualizadoEm: new Date().toISOString() });
-          save(); toast('Ficha atualizada.'); go(`#/cliente/${c.id}`);
+          persist(api.saveClient(c), 'Ficha atualizada.'); go(`#/cliente/${c.id}`);
         } else {
           const plano = s.planos.find(p => p.id === d.plano) || s.planos[0];
           const novo = { id: uid(), ...dados, criadoEm: new Date().toISOString(), cadastradoPor: user.id, cadastradoPorNome: user.nome, loan: buildLoan(plano, d.venc, d.periodicidade) };
-          db.clients.push(novo); save();
-          toast('Cliente cadastrado com sucesso!'); go(`#/cliente/${novo.id}`);
+          db.clients.push(novo);
+          persist(api.saveClient(novo), 'Cliente cadastrado com sucesso!'); go(`#/cliente/${novo.id}`);
         }
       };
     },
@@ -663,12 +831,12 @@ function viewCliente(id) {
       $$('[data-undo]').forEach(b => {
         b.onclick = () => modal({
           title: 'Desfazer pagamento?', text: `A parcela ${b.dataset.undo} voltará a ficar em aberto.`, confirm: 'Desfazer', danger: true,
-          onConfirm() { const it = L.itens.find(x => x.n === +b.dataset.undo); Object.assign(it, { pago: false, pagoEm: null, pagoPor: null }); save(); render(); toast('Pagamento desfeito.'); },
+          onConfirm() { const it = L.itens.find(x => x.n === +b.dataset.undo); Object.assign(it, { pago: false, pagoEm: null, pagoPor: null }); render({ keepScroll: true }); persist(api.saveClient(c), 'Pagamento desfeito.'); },
         });
       });
       $('#del') && ($('#del').onclick = () => modal({
         title: 'Excluir cliente?', text: `A ficha de ${c.nome} e todo o histórico de parcelas serão removidos. Essa ação não pode ser desfeita.`, confirm: 'Excluir', danger: true,
-        onConfirm() { db.clients = db.clients.filter(x => x.id !== c.id); save(); go('#/clientes'); toast('Cliente excluído.'); },
+        onConfirm() { persist(api.removeClient(c.id), 'Cliente excluído.'); go('#/clientes'); },
       }));
     },
   };
@@ -681,7 +849,7 @@ function payModal(c, n) {
     onConfirm(form) {
       const data = form.elements.data.value || todayISO();
       Object.assign(it, { pago: true, pagoEm: data, pagoPor: currentUser().nome });
-      save(); render(); toast(`Parcela ${n} recebida: ${brl(it.valor)}`);
+      render({ keepScroll: true }); persist(api.saveClient(c), `Parcela ${n} recebida: ${brl(it.valor)}`);
     },
   });
 }
@@ -798,10 +966,11 @@ function viewUsuarios() {
           <div class="field"><label>Perfil</label><select name="papel"><option value="funcionario">Funcionário</option><option value="admin">Administrador</option></select></div>`,
         async onConfirm(form) {
           const d = Object.fromEntries(new FormData(form));
-          if (!d.nome.trim() || !d.usuario.trim()) { toast('Preencha nome e usuário.', true); return false; }
+          if (!d.nome.trim()) { toast('Preencha o nome.', true); return false; }
+          if (!validUser(cleanUser(d.usuario))) { toast('Usuário: 3 a 30 letras, números, ponto, hífen ou _ (sem espaços).', true); return false; }
           if (d.senha.length < 6) { toast('A senha precisa ter ao menos 6 caracteres.', true); return false; }
-          if (db.users.some(u => u.usuario === d.usuario.trim().toLowerCase())) { toast('Este usuário já existe.', true); return false; }
-          db.users.push(await makeUser(d)); save(); render(); toast('Usuário criado.');
+          try { await api.createUser(d); } catch (e) { toast(friendly(e), true); return false; }
+          render(); toast('Usuário criado.');
         },
       }));
       $$('[data-pw]').forEach(b => {
@@ -815,7 +984,8 @@ function viewUsuarios() {
               const { senha, senha2 } = Object.fromEntries(new FormData(form));
               if (senha.length < 6) { toast('A senha precisa ter ao menos 6 caracteres.', true); return false; }
               if (senha !== senha2) { toast('As senhas não conferem.', true); return false; }
-              u.salt = uid() + uid(); u.hash = await hashPw(senha, u.salt); save(); toast('Senha alterada.');
+              try { await api.setPassword(u, senha); } catch (e) { toast(friendly(e), true); return false; }
+              toast('Senha alterada.');
             },
           });
         };
@@ -825,7 +995,7 @@ function viewUsuarios() {
           const u = db.users.find(x => x.id === b.dataset.del);
           modal({
             title: 'Remover usuário?', text: `${u.nome} perderá o acesso. As fichas cadastradas por ele(a) continuam no sistema.`, confirm: 'Remover', danger: true,
-            onConfirm() { db.users = db.users.filter(x => x.id !== u.id); save(); render(); toast('Usuário removido.'); },
+            async onConfirm() { try { await api.removeUser(u); } catch (e) { toast(friendly(e), true); return false; } render(); toast('Usuário removido.'); },
           });
         };
       });
@@ -849,7 +1019,7 @@ function viewConfig() {
         <div class="field c-3"><label>Periodicidade padrão</label><select name="periodicidade">${Object.entries(PERIODOS).map(([k, l]) => `<option value="${k}" ${k === s.periodicidade ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div></div>
       <div class="card card-pad rise"><div class="section-title"><span class="n">2</span><div><h3>Formas de pagamento</h3><p>Valem para novos contratos; contratos existentes não mudam</p></div></div>${planRows}
         <div style="display:flex;justify-content:flex-end"><button class="btn primary">${ico('check')}Salvar configurações</button></div></div>
-      <div class="card card-pad rise"><div class="section-title"><span class="n">3</span><div><h3>Backup dos dados</h3><p>Os dados ficam neste navegador. Faça backups com frequência.</p></div></div>
+      <div class="card card-pad rise"><div class="section-title"><span class="n">3</span><div><h3>Backup dos dados</h3><p>${REMOTE ? 'Os dados estão no banco online. Um backup extra de vez em quando é sempre bom.' : 'Os dados ficam neste navegador. Faça backups com frequência.'}</p></div></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="exp">${ico('download')}Exportar backup</button>
         <label class="btn" style="cursor:pointer">${ico('upload')}Importar backup<input type="file" id="imp" accept="application/json" hidden></label>
         <button type="button" class="btn danger" id="reset">${ico('trash')}Apagar todos os clientes</button></div></div>
@@ -863,10 +1033,10 @@ function viewConfig() {
         const planos = s.planos.map((p, i) => ({ ...p, nome: d[`pn${i}`].trim() || p.nome, qtd: Math.round(+d[`pq${i}`]), valorParcela: +d[`pv${i}`] }));
         if (planos.some(p => !(p.qtd > 0) || !(p.valorParcela > 0))) return toast('Revise as formas de pagamento.', true);
         Object.assign(s, { empresa: d.empresa.trim() || s.empresa, valorEmprestimo: valor, periodicidade: d.periodicidade, planos });
-        save(); render(); toast('Configurações salvas.');
+        render(); persist(api.saveSettings(), 'Configurações salvas.');
       };
       $('#exp').onclick = () => {
-        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ ...db, users: db.users.map(({ salt, hash, ...u }) => (REMOTE ? u : { ...u, salt, hash })) }, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = `backup-${todayISO()}.json`; a.click();
         URL.revokeObjectURL(a.href); toast('Backup exportado.');
@@ -877,8 +1047,8 @@ function viewConfig() {
           const data = JSON.parse(await file.text());
           if (!data.settings || !Array.isArray(data.users) || !Array.isArray(data.clients)) throw new Error();
           modal({
-            title: 'Importar backup?', text: `Os dados atuais serão substituídos (${data.clients.length} cliente(s), ${data.users.length} usuário(s) no arquivo).`, confirm: 'Importar', danger: true,
-            onConfirm() { db = data; save(); if (!currentUser()) sessionStorage.removeItem(SESSION_KEY); render(); toast('Backup importado.'); },
+            title: 'Importar backup?', text: REMOTE ? `Configurações e ${data.clients.length} cliente(s) do arquivo serão gravados no banco online. Usuários não são importados.` : `Os dados atuais serão substituídos (${data.clients.length} cliente(s), ${data.users.length} usuário(s) no arquivo).`, confirm: 'Importar', danger: true,
+            async onConfirm() { try { await api.importData(data); } catch (e) { toast(friendly(e), true); return false; } render(); toast('Backup importado.'); },
           });
         } catch { toast('Arquivo de backup inválido.', true); }
         e.target.value = '';
@@ -886,13 +1056,21 @@ function viewConfig() {
       $('#reset').onclick = () => modal({
         title: 'Apagar todos os clientes?', text: 'Todas as fichas e parcelas serão removidas. Usuários e configurações são mantidos. Digite APAGAR para confirmar.', confirm: 'Apagar tudo', danger: true,
         body: '<div class="field"><input name="ok" placeholder="APAGAR" autocomplete="off"></div>',
-        onConfirm(form) {
+        async onConfirm(form) {
           if (form.elements.ok.value.trim().toUpperCase() !== 'APAGAR') { toast('Digite APAGAR para confirmar.', true); return false; }
-          db.clients = []; save(); render(); toast('Clientes apagados.');
+          try { await api.clearClients(); } catch (e) { toast(friendly(e), true); return false; } render(); toast('Clientes apagados.');
         },
       });
     },
   };
 }
 
-render();
+(async function boot() {
+  $('#app').innerHTML = '<div class="boot"><div class="brand-mark"></div><span>Carregando…</span></div>';
+  try { await api.init(); }
+  catch (e) {
+    $('#app').innerHTML = `<div class="boot"><div class="card card-pad" style="max-width:460px;text-align:center"><h3 class="serif" style="font-weight:400;font-size:22px">Não foi possível conectar</h3><p class="muted">${esc(friendly(e))}</p><button class="btn primary" onclick="location.reload()">Tentar novamente</button></div></div>`;
+    return;
+  }
+  render();
+})();
