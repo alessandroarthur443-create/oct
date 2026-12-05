@@ -16,13 +16,14 @@ Sistema web com visual claro e premium para controlar empréstimos, fichas de cl
   - **Modalidade 1:** 10× R$ 32,00 = R$ 320,00 (juros de R$ 120,00)
   - **Modalidade 2:** 15× R$ 25,00 = R$ 375,00 (juros de R$ 175,00)
 - **Histórico:** todas as parcelas recebidas, com opção de **Exportar Excel**.
-- **Adicionar cliente:** CPF validado, endereço preenchido pelo CEP, número do contrato automático e **funcionário que cadastrou**.
+- **Adicionar cliente:** CPF validado, endereço **opcional** (preenchido pelo CEP), **dias de cobrança** (padrão: segunda a sábado; no plano diário os domingos são pulados), número do contrato automático e **funcionário que cadastrou**.
 - **Lista de clientes**, com busca e filtros.
 - **Memória por CPF:** ao digitar o CPF de quem já pegou empréstimo, aparece **"Cliente já cadastrado"** com o selo **PAGADOR** (verde) ou **NÃO PAGADOR** (vermelho), o histórico de contratos, e os dados do último cadastro já preenchidos. Não pagador é quem está na lista negra ou tem parcela vencida sem pagar.
 - **Lista negra:** bloqueia novos empréstimos para um CPF e registra o motivo.
 - **Cobrança por dia**, em cartões. Cada cartão mostra vencimento, valor investido, juros, total e funcionário, com botões **Cobrar** (WhatsApp) e **Receber**.
+- **Cobrança diária pelo WhatsApp:** no horário configurado (padrão **10:00**), com o sistema aberto, aparece o painel "Hora da cobrança!" com todos que vencem hoje e os atrasados. Cada linha já traz a mensagem pronta com nome, valor e parcela: é só clicar em **Enviar** e apertar ➤ no WhatsApp. O botão **Resumo no meu WhatsApp** manda a lista do dia para o seu número. As mensagens e o horário se ajustam em Configurações. O envio é assistido (você confirma cada mensagem); envio 100% automático exigiria a API paga do WhatsApp Business e um servidor ligado o tempo todo.
 - **Atrasados:** todas as parcelas vencidas, com dias de atraso.
-- **Configurações** (admin): nome da empresa, capital inicial em caixa, valor do empréstimo, planos, periodicidade e backup.
+- **Configurações** (admin): nome da empresa, capital inicial em caixa, valor do empréstimo, planos, periodicidade, cobrança pelo WhatsApp (horário, mensagens, seu número, dias de cobrança) e backup.
 
 ## Dados compartilhados entre todos (banco online)
 

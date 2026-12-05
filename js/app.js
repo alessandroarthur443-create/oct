@@ -102,6 +102,14 @@ const DEFAULT_DB = () => ({
     valorEmprestimo: 200,
     periodicidade: 'mensal',
     caixaInicial: 0,
+    diasCobranca: [1, 2, 3, 4, 5, 6],
+    meuWhats: '',
+    cobranca: {
+      ativo: true,
+      hora: '10:00',
+      msgHoje: 'Olá, {nome}! Lembrando da parcela de hoje, no valor de {valor} (parcela {parcela}). Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}',
+      msgAtraso: 'Olá, {nome}! A parcela {parcela}, no valor de {valor}, venceu em {vencimento} e ainda está em aberto. Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}',
+    },
     planos: [
       { id: 'p10', nome: 'Modalidade 1', qtd: 10, valorParcela: 32 },
       { id: 'p15', nome: 'Modalidade 2', qtd: 15, valorParcela: 25 },
@@ -122,6 +130,10 @@ function migrate(d) {
   const old = JSON.stringify((d.settings.planos || []).map(p => [p.qtd, p.valorParcela]));
   if (old === '[[10,36],[24,10]]') d.settings.planos = DEFAULT_DB().settings.planos;
   if (d.settings.caixaInicial == null) d.settings.caixaInicial = 0;
+  const def = DEFAULT_DB().settings;
+  if (!Array.isArray(d.settings.diasCobranca) || !d.settings.diasCobranca.length) d.settings.diasCobranca = def.diasCobranca;
+  if (d.settings.meuWhats == null) d.settings.meuWhats = '';
+  d.settings.cobranca = { ...def.cobranca, ...(d.settings.cobranca || {}) };
   return d;
 }
 function save() { if (!REMOTE) LS.setItem(STORE_KEY, JSON.stringify(db)); }
@@ -316,16 +328,30 @@ function addPeriod(base, per, k) {
   }
   return d;
 }
-function buildLoan(plano, primeiroVenc, periodicidade) {
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const diasTxt = ds => (ds.length === 7 ? 'Todos os dias' : [1, 2, 3, 4, 5, 6, 0].filter(d => ds.includes(d)).map(d => DIAS[d]).join(', '));
+const nextAllowed = (d, dias) => { const x = new Date(d); for (let i = 0; i < 7 && !dias.includes(x.getDay()); i++) x.setDate(x.getDate() + 1); return x; };
+/* Datas de vencimento: na cobrança diária pula os dias sem cobrança;
+   nas outras, se cair num dia sem cobrança, passa para o próximo dia permitido. */
+function dueDates(primeiro, per, qtd, dias) {
+  dias = dias && dias.length ? dias : [0, 1, 2, 3, 4, 5, 6];
+  const out = [];
+  if (per === 'diaria') {
+    let d = nextAllowed(parseISO(primeiro), dias);
+    while (out.length < qtd) { if (dias.includes(d.getDay())) out.push(toISO(d)); d.setDate(d.getDate() + 1); }
+  } else {
+    for (let i = 0; i < qtd; i++) out.push(toISO(nextAllowed(addPeriod(parseISO(primeiro), per, i), dias)));
+  }
+  return out;
+}
+function buildLoan(plano, primeiroVenc, periodicidade, dias) {
   const valor = +db.settings.valorEmprestimo;
   const total = plano.qtd * plano.valorParcela;
-  const first = parseISO(primeiroVenc);
+  const datas = dueDates(primeiroVenc, periodicidade, plano.qtd, dias);
   return {
     valor, planoId: plano.id, planoNome: plano.nome, qtd: plano.qtd, valorParcela: plano.valorParcela,
-    total, juros: total - valor, periodicidade, inicio: todayISO(),
-    itens: Array.from({ length: plano.qtd }, (_, i) => ({
-      n: i + 1, venc: toISO(addPeriod(first, periodicidade, i)), valor: plano.valorParcela, pago: false, pagoEm: null, pagoPor: null,
-    })),
+    total, juros: total - valor, periodicidade, dias: dias || [0, 1, 2, 3, 4, 5, 6], inicio: todayISO(),
+    itens: datas.map((venc, i) => ({ n: i + 1, venc, valor: plano.valorParcela, pago: false, pagoEm: null, pagoPor: null })),
   };
 }
 function instStatus(it) {
@@ -416,14 +442,95 @@ function allInstallments() {
   db.clients.forEach(c => c.loan.itens.forEach(it => out.push({ c, it, st: instStatus(it) })));
   return out;
 }
-function waLink(c, it) {
-  const tel = digits(c.telefone);
-  if (!tel) return null;
-  const st = instStatus(it);
-  const quando = st === 'atrasada' ? `venceu em ${fmtDate(it.venc)}` : st === 'hoje' ? 'vence hoje' : `vence em ${fmtDate(it.venc)}`;
-  const msg = `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${db.settings.empresa}. Passando para lembrar que a parcela ${it.n}/${c.loan.qtd} no valor de ${brl(it.valor)} ${quando}. Qualquer dúvida, estamos à disposição.`;
-  return `https://wa.me/${tel.length <= 11 ? '55' + tel : tel}?text=${encodeURIComponent(msg)}`;
+/* Monta a mensagem a partir do modelo das Configurações */
+function fillMsg(tpl, c, it) {
+  const v = {
+    nome: c.nome.trim().split(/\s+/)[0], nome_completo: c.nome, valor: brl(it.valor), parcela: `${it.n}/${c.loan.qtd}`,
+    vencimento: fmtDate(it.venc), dias_atraso: String(Math.max(0, daysBetween(it.venc, todayISO()))), empresa: db.settings.empresa,
+  };
+  return String(tpl || '').replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
+const msgFor = (c, it) => fillMsg(instStatus(it) === 'atrasada' ? db.settings.cobranca.msgAtraso : db.settings.cobranca.msgHoje, c, it);
+const waNumber = tel => { const t = digits(tel); return t ? (t.length <= 11 ? '55' + t : t) : null; };
+const waTo = (tel, msg) => { const n = waNumber(tel); return n ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : null; };
+const waLink = (c, it) => waTo(c.telefone, msgFor(c, it));
+
+/* Quem já foi cobrado hoje (fica salvo neste aparelho) */
+const SENT_KEY = 'ar.cobrados';
+function sentToday() {
+  try { const o = JSON.parse(LS.getItem(SENT_KEY) || '{}'); if (o.dia === todayISO() && Array.isArray(o.ids)) return o; } catch (e) { /* ignora */ }
+  return { dia: todayISO(), ids: [] };
+}
+const keyOf = (c, it) => `${c.id}:${it.n}`;
+const wasSent = (c, it) => sentToday().ids.includes(keyOf(c, it));
+function markSent(c, it) { const o = sentToday(); if (!o.ids.includes(keyOf(c, it))) o.ids.push(keyOf(c, it)); LS.setItem(SENT_KEY, JSON.stringify(o)); }
+/* Lista de cobrança do dia: vencem hoje + atrasadas (fora da lista negra) */
+function chargeList() {
+  const ord = { hoje: 0, atrasada: 1 };
+  return allInstallments().filter(x => !x.it.pago && (x.st === 'hoje' || x.st === 'atrasada') && !blocked(x.c))
+    .sort((a, b) => ord[a.st] - ord[b.st] || a.it.venc.localeCompare(b.it.venc) || a.c.nome.localeCompare(b.c.nome));
+}
+function summaryMsg(list) {
+  const hoje = list.filter(x => x.st === 'hoje'), atr = list.filter(x => x.st === 'atrasada');
+  const sum = a => brl(a.reduce((t, x) => t + x.it.valor, 0));
+  const linhas = a => a.map(x => `• ${x.c.nome} — ${brl(x.it.valor)} (${x.it.n}/${x.c.loan.qtd})`).join('\n');
+  return `📋 *Cobranças de ${fmtDate(todayISO())}* — ${db.settings.empresa}\n\n` +
+    `*Vencem hoje:* ${hoje.length} · ${sum(hoje)}\n${linhas(hoje) || '—'}\n\n` +
+    `*Atrasadas:* ${atr.length} · ${sum(atr)}\n${linhas(atr) || '—'}\n\n*Total a cobrar:* ${sum(list)}`;
+}
+function openChargePanel(auto = false) {
+  const list = chargeList();
+  const root = $('#modal-root');
+  const row = x => {
+    const wa = waLink(x.c, x.it), sent = wasSent(x.c, x.it);
+    const quando = x.st === 'hoje' ? 'vence hoje' : `${daysBetween(x.it.venc, todayISO())} dia(s) de atraso`;
+    return `<div class="ch-row ${sent ? 'sent' : ''}" data-k="${keyOf(x.c, x.it)}">
+      <div class="avatar">${esc(initials(x.c.nome))}</div>
+      <div class="grow"><b>${esc(x.c.nome)}</b><span>Parcela ${x.it.n}/${x.c.loan.qtd} · ${brl(x.it.valor)} · <em class="${x.st === 'atrasada' ? 't-bad' : ''}">${quando}</em></span>
+        <p class="ch-msg">${esc(msgFor(x.c, x.it))}</p></div>
+      ${wa ? `<a class="btn sm ${sent ? '' : 'wa-solid'}" target="_blank" rel="noopener" href="${wa}" data-send="${keyOf(x.c, x.it)}">${ico(sent ? 'check' : 'whats')}${sent ? 'Enviado' : 'Enviar'}</a>` : '<span class="muted" style="font-size:12px">Sem WhatsApp</span>'}
+    </div>`;
+  };
+  const count = () => list.filter(x => wasSent(x.c, x.it)).length;
+  const meu = waTo(db.settings.meuWhats, summaryMsg(list));
+  root.innerHTML = `<div class="modal-bg"><div class="modal wide">
+    <header><div class="ch-bell">${ico('bell')}</div><h3>${auto ? 'Hora da cobrança!' : 'Cobrar pelo WhatsApp'}</h3>
+      <p>${list.length ? `${list.length} parcela(s) para cobrar hoje. Clique em <b>Enviar</b>: o WhatsApp abre com a mensagem pronta, é só apertar ➤.` : 'Nenhuma parcela para cobrar hoje. 🎉'}</p></header>
+    ${list.length ? `<div class="ch-progress"><span id="ch-count">${count()} de ${list.length} enviadas</span><div class="progress"><i id="ch-bar" style="width:${(count() / list.length) * 100}%"></i></div></div>` : ''}
+    <div class="m-body ch-list">${list.map(row).join('')}</div>
+    <footer>${meu ? `<a class="btn" target="_blank" rel="noopener" href="${meu}">${ico('whats')}Resumo no meu WhatsApp</a>` : (isAdmin() ? `<a class="btn ghost" href="#/config" data-close>${ico('gear')}Cadastrar meu WhatsApp</a>` : '')}
+      <button type="button" class="btn primary" data-close>Fechar</button></footer></div></div>`;
+  const close = () => { root.innerHTML = ''; render({ keepScroll: true }); };
+  $$('[data-close]', root).forEach(b => b.addEventListener('click', close));
+  $$('[data-send]', root).forEach(a => {
+    a.addEventListener('click', () => {
+      const x = list.find(y => keyOf(y.c, y.it) === a.dataset.send);
+      markSent(x.c, x.it);
+      a.closest('.ch-row').classList.add('sent'); a.classList.remove('wa-solid'); a.innerHTML = `${ico('check')}Enviado`;
+      $('#ch-count').textContent = `${count()} de ${list.length} enviadas`; $('#ch-bar').style.width = `${(count() / list.length) * 100}%`;
+      const next = $$('.ch-row:not(.sent) [data-send]', root)[0];
+      if (next) next.closest('.ch-row').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  });
+}
+/* Agendador: no horário configurado (ou ao abrir depois dele), mostra a cobrança do dia uma vez por dia */
+const AUTO_KEY = 'ar.autoDia';
+function checkSchedule() {
+  const cfg = db.settings.cobranca;
+  if (!cfg?.ativo || !currentUser() || !$('.shell')) return;
+  const [h, m] = String(cfg.hora || '10:00').split(':').map(Number);
+  const now = new Date();
+  if (now.getHours() * 60 + now.getMinutes() < h * 60 + m) return;
+  if (LS.getItem(AUTO_KEY) === todayISO() || $('#modal-root').innerHTML) return;
+  LS.setItem(AUTO_KEY, todayISO());
+  const list = chargeList();
+  if (!list.length) return;
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') new Notification('Hora da cobrança!', { body: `${list.length} parcela(s) para cobrar hoje no ${db.settings.empresa}.` });
+  } catch (e) { /* notificações indisponíveis */ }
+  openChargePanel(true);
+}
+setInterval(checkSchedule, 30000);
 
 /* ---------- UI: toast e modal ---------- */
 function toast(msg, err = false) {
@@ -473,6 +580,7 @@ function render(opts = {}) {
   shell(app, user, route, v);
   v.mount?.();
   if (!opts.keepScroll) window.scrollTo(0, 0);
+  setTimeout(checkSchedule, 600);
 }
 
 let caixaModo = LS.getItem('ar.caixa') || 'total';
@@ -721,7 +829,8 @@ function viewDashboard() {
   </div>`;
   return {
     title: 'Dashboard', sub: `Visão geral da operação · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}`,
-    actions: `<a class="btn gold" href="#/novo">${ico('userplus')}<span class="hide-sm">Adicionar cliente</span></a>`, html,
+    actions: `<button class="btn wa-solid" id="cob-all">${ico('whats')}<span class="hide-sm">Cobrar hoje</span></button><a class="btn gold" href="#/novo">${ico('userplus')}<span class="hide-sm">Adicionar cliente</span></a>`, html,
+    mount() { $('#cob-all').onclick = () => openChargePanel(false); },
   };
 }
 const emptyHTML = (icon, title, text) => `<div class="empty"><div class="e-ico">${ico(icon)}</div><b>${esc(title)}</b>${esc(text)}</div>`;
@@ -773,7 +882,8 @@ function viewForm(id, route) {
   if (editing && !c) return notFound();
   const s = db.settings;
   const user = currentUser();
-  const firstDefault = toISO(addPeriod(new Date(), s.periodicidade, 1));
+  const firstDefault = toISO(nextAllowed(addPeriod(new Date(), s.periodicidade, 1), s.diasCobranca));
+  const diasChips = (sel, name = 'dia') => `<div class="days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="day"><input type="checkbox" name="${name}" value="${d}" ${sel.includes(d) ? 'checked' : ''}><span>${DIAS[d]}</span></label>`).join('')}</div>`;
   const v = k => esc(c?.[k] ?? '');
   const planCards = s.planos.map((p, i) => {
     const total = p.qtd * p.valorParcela;
@@ -789,6 +899,7 @@ function viewForm(id, route) {
         <div class="field c-4"><label>Valor emprestado</label><input value="${brl(s.valorEmprestimo)}" readonly></div>
         <div class="field c-4"><label>Primeiro vencimento <span class="req">*</span></label><input type="date" name="venc" value="${firstDefault}" required></div>
         <div class="field c-4"><label>Periodicidade</label><select name="periodicidade">${Object.entries(PERIODOS).map(([k, l]) => `<option value="${k}" ${k === s.periodicidade ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="field c-12"><label>Dias de cobrança</label>${diasChips(s.diasCobranca)}<span class="hint">Os vencimentos só caem nos dias marcados.</span></div>
         <div class="field c-12"><label>Forma de pagamento <span class="req">*</span></label><div class="plans">${planCards}</div></div>
       </div>`;
 
@@ -803,20 +914,20 @@ function viewForm(id, route) {
           <div class="form-grid">
             <div class="field c-8"><label>Nome completo <span class="req">*</span></label><input name="nome" value="${v('nome')}" required autocomplete="off"></div>
             <div class="field c-4"><label>CPF <span class="req">*</span></label><input name="cpf" value="${v('cpf')}" inputmode="numeric" placeholder="000.000.000-00" required><span class="hint" id="cpf-hint"></span></div>
-            <div class="field c-6"><label>Telefone / WhatsApp</label><input name="telefone" value="${v('telefone')}" inputmode="tel" placeholder="(00) 00000-0000"></div>
+            <div class="field c-6"><label>Telefone / WhatsApp</label><input name="telefone" value="${v('telefone')}" inputmode="tel" placeholder="(00) 00000-0000"><span class="hint">Usado na cobrança pelo WhatsApp</span></div>
             <div class="field c-6"><label>Data de nascimento</label><input type="date" name="nascimento" value="${v('nascimento')}"></div>
             <div class="c-12" id="cpf-mem"></div>
           </div>
         </div>
         <div class="card card-pad rise">
-          <div class="section-title"><span class="n">2</span><div><h3>Endereço</h3><p>Digite o CEP para preencher automaticamente</p></div></div>
+          <div class="section-title"><span class="n">2</span><div><h3>Endereço <span class="opt">opcional</span></h3><p>Digite o CEP para preencher automaticamente</p></div></div>
           <div class="form-grid">
             <div class="field c-3"><label>CEP</label><input name="cep" value="${v('cep')}" inputmode="numeric" placeholder="00000-000"><span class="hint" id="cep-hint"></span></div>
-            <div class="field c-6"><label>Rua / Logradouro <span class="req">*</span></label><input name="rua" value="${v('rua')}" required></div>
-            <div class="field c-3"><label>Número <span class="req">*</span></label><input name="numero" value="${v('numero')}" required></div>
+            <div class="field c-6"><label>Rua / Logradouro</label><input name="rua" value="${v('rua')}"></div>
+            <div class="field c-3"><label>Número</label><input name="numero" value="${v('numero')}"></div>
             <div class="field c-3"><label>Complemento</label><input name="complemento" value="${v('complemento')}"></div>
-            <div class="field c-3"><label>Bairro <span class="req">*</span></label><input name="bairro" value="${v('bairro')}" required></div>
-            <div class="field c-4"><label>Cidade <span class="req">*</span></label><input name="cidade" value="${v('cidade')}" required></div>
+            <div class="field c-3"><label>Bairro</label><input name="bairro" value="${v('bairro')}"></div>
+            <div class="field c-4"><label>Cidade</label><input name="cidade" value="${v('cidade')}"></div>
             <div class="field c-2"><label>UF</label><input name="uf" value="${v('uf')}" maxlength="2" style="text-transform:uppercase"></div>
           </div>
         </div>
@@ -832,6 +943,7 @@ function viewForm(id, route) {
         <div class="s-row"><span>Parcelas</span><b id="sum-qtd">—</b></div>
         <div class="s-row"><span>Total a pagar</span><b id="sum-total">—</b></div>
         <div class="s-row"><span>Juros</span><b id="sum-juros">—</b></div>
+        <div class="s-row"><span>Dias de cobrança</span><b id="sum-dias">—</b></div>
         <div class="s-row"><span>Último vencimento</span><b id="sum-fim">—</b></div>
         <div class="s-row"><span>Funcionário</span><b>${esc(editing ? c.cadastradoPorNome : user.nome)}</b></div>
         <button class="btn primary" style="width:100%;justify-content:center;margin-top:16px;padding:13px">${ico('check')}${editing ? 'Salvar alterações' : 'Cadastrar cliente'}</button>
@@ -892,7 +1004,9 @@ function viewForm(id, route) {
         $('#sum-qtd').textContent = `${plano.qtd} parcelas`;
         $('#sum-total').textContent = brl(total);
         $('#sum-juros').textContent = `${brl(total - valor)} (${Math.round(((total - valor) / valor) * 100)}%)`;
-        $('#sum-fim').textContent = editing ? fmtDate(L.itens[L.itens.length - 1].venc) : (venc ? fmtDate(toISO(addPeriod(parseISO(venc), per, plano.qtd - 1))) : '—');
+        const dias = editing ? null : $$('input[name=dia]:checked', f).map(i => +i.value);
+        $('#sum-fim').textContent = editing ? fmtDate(L.itens[L.itens.length - 1].venc) : (venc && dias.length ? fmtDate(dueDates(venc, per, plano.qtd, dias).pop()) : '—');
+        if ($('#sum-dias')) $('#sum-dias').textContent = editing ? diasTxt(L.dias || [0, 1, 2, 3, 4, 5, 6]) : (dias.length ? diasTxt(dias) : '—');
       };
       f.addEventListener('change', update);
       f.addEventListener('input', e => { if (e.target.name === 'venc') update(); });
@@ -905,6 +1019,7 @@ function viewForm(id, route) {
         $$('input[required]', f).forEach(i => { const bad = !i.value.trim(); i.classList.toggle('invalid', bad); if (bad && !firstBad) firstBad = i; });
         if (firstBad) { firstBad.focus(); return toast('Preencha os campos obrigatórios.', true); }
         if (!cpfValid(d.cpf)) { el('cpf').classList.add('invalid'); el('cpf').focus(); return toast('CPF inválido.', true); }
+        if (!editing && !$$('input[name=dia]:checked', f).length) return toast('Marque pelo menos um dia de cobrança.', true);
         const neg = db.clients.find(x => digits(x.cpf) === digits(d.cpf) && x.id !== c?.id && blocked(x));
         if (neg) return toast(`CPF na lista negra (${neg.nome}): ${neg.listaNegra.motivo}`, true);
 
@@ -917,7 +1032,7 @@ function viewForm(id, route) {
           persist(api.saveClient(c), 'Ficha atualizada.'); go(`#/cliente/${c.id}`);
         } else {
           const plano = s.planos.find(p => p.id === d.plano) || s.planos[0];
-          const novo = { id: uid(), contrato: nextContractNo(), ...dados, criadoEm: new Date().toISOString(), cadastradoPor: user.id, cadastradoPorNome: user.nome, loan: buildLoan(plano, d.venc, d.periodicidade) };
+          const novo = { id: uid(), contrato: nextContractNo(), ...dados, criadoEm: new Date().toISOString(), cadastradoPor: user.id, cadastradoPorNome: user.nome, loan: buildLoan(plano, d.venc, d.periodicidade, $$('input[name=dia]:checked', f).map(i => +i.value)) };
           db.clients.push(novo);
           persist(api.saveClient(novo), 'Cliente cadastrado com sucesso!'); go(`#/cliente/${novo.id}`);
         }
@@ -1024,10 +1139,11 @@ function cobCard(x) {
     <div class="cc-total"><span>Total da parcela</span><b>${brl(it.valor)}</b></div>
     <div class="cc-actions">${it.pago
       ? `<button class="btn sm ghost" data-undo="${c.id}:${it.n}">${ico('undo')}Desfazer</button>`
-      : `${wa ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${wa}">${ico('whats')}Cobrar</a>` : ''}<button class="btn sm ok" data-pay="${c.id}:${it.n}">${ico('check')}Receber</button>`}</div>
+      : `${wa ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${wa}" data-cobrar="${c.id}:${it.n}">${ico('whats')}${wasSent(c, it) ? 'Cobrado ✓' : 'Cobrar'}</a>` : ''}<button class="btn sm ok" data-pay="${c.id}:${it.n}">${ico('check')}Receber</button>`}</div>
   </article>`;
 }
 function bindCards(root = document) {
+  $$('[data-cobrar]', root).forEach(a => { a.addEventListener('click', () => { const [cid, n] = a.dataset.cobrar.split(':'); const c = db.clients.find(x => x.id === cid); markSent(c, c.loan.itens.find(i => i.n === +n)); a.innerHTML = `${ico('whats')}Cobrado ✓`; }); });
   $$('[data-pay]', root).forEach(b => { b.onclick = () => { const [cid, n] = b.dataset.pay.split(':'); payModal(db.clients.find(c => c.id === cid), +n); }; });
   $$('[data-undo]', root).forEach(b => {
     b.onclick = () => {
@@ -1060,6 +1176,7 @@ function viewCobranca() {
   const dLabel = parseISO(dia).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
   return {
     title: 'Cobrança', sub: `${dia === t ? 'Hoje · ' : ''}${dLabel}`,
+    actions: `<button class="btn wa-solid" id="cob-all">${ico('whats')}<span class="hide-sm">Cobrar todos de hoje</span></button>`,
     html: `
     <div class="card rise cob-bar">
       <div class="cb-date">
@@ -1078,6 +1195,7 @@ function viewCobranca() {
     <div class="cards-grid" id="cards">${cards()}</div>`,
     mount() {
       bindCards();
+      $('#cob-all').onclick = () => openChargePanel(false);
       const redraw = () => { $('#cards').innerHTML = cards(); bindCards($('#cards')); };
       $$('[data-shift]').forEach(b => { b.onclick = () => { cob.dia = shift(+b.dataset.shift); render({ keepScroll: true }); }; });
       $('#cob-dia').onchange = e => { if (e.target.value) { cob.dia = e.target.value; render({ keepScroll: true }); } };
@@ -1343,7 +1461,22 @@ function viewConfig() {
         <div class="field c-3"><label>Periodicidade padrão</label><select name="periodicidade">${Object.entries(PERIODOS).map(([k, l]) => `<option value="${k}" ${k === s.periodicidade ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div></div>
       <div class="card card-pad rise"><div class="section-title"><span class="n">2</span><div><h3>Formas de pagamento</h3><p>Valem para novos contratos; contratos existentes não mudam</p></div></div>${planRows}
         <div style="display:flex;justify-content:flex-end"><button class="btn primary">${ico('check')}Salvar configurações</button></div></div>
-      <div class="card card-pad rise"><div class="section-title"><span class="n">3</span><div><h3>Backup dos dados</h3><p>${REMOTE ? 'Os dados estão no banco online. Um backup extra de vez em quando é sempre bom.' : 'Os dados ficam neste navegador. Faça backups com frequência.'}</p></div></div>
+      <div class="card card-pad rise"><div class="section-title"><span class="n">3</span><div><h3>Cobrança pelo WhatsApp</h3><p>Todo dia, no horário escolhido, o sistema mostra quem cobrar com a mensagem pronta</p></div></div>
+        <div class="form-grid">
+          <div class="field c-4"><label>Lembrete diário</label><label class="switch"><input type="checkbox" name="cobAtivo" ${s.cobranca.ativo ? 'checked' : ''}><span></span>Ativado</label></div>
+          <div class="field c-4"><label>Horário da cobrança</label><input type="time" name="cobHora" value="${esc(s.cobranca.hora)}"></div>
+          <div class="field c-4"><label>Meu WhatsApp (recebe o resumo)</label><input name="meuWhats" value="${esc(s.meuWhats)}" inputmode="tel" placeholder="(00) 00000-0000"></div>
+          <div class="field c-12"><label>Dias de cobrança (padrão para novos contratos)</label>${[1, 2, 3, 4, 5, 6, 0].reduce((h, d) => h + `<label class="day"><input type="checkbox" name="diaPad" value="${d}" ${s.diasCobranca.includes(d) ? 'checked' : ''}><span>${DIAS[d]}</span></label>`, '<div class="days">') + '</div>'}</div>
+          <div class="field c-6"><label>Mensagem: parcela que vence hoje</label><textarea name="msgHoje" rows="4">${esc(s.cobranca.msgHoje)}</textarea></div>
+          <div class="field c-6"><label>Mensagem: parcela atrasada</label><textarea name="msgAtraso" rows="4">${esc(s.cobranca.msgAtraso)}</textarea></div>
+          <div class="c-12 hint">Palavras que o sistema troca sozinho: <code>{nome}</code> <code>{nome_completo}</code> <code>{valor}</code> <code>{parcela}</code> <code>{vencimento}</code> <code>{dias_atraso}</code> <code>{empresa}</code></div>
+          <div class="c-12 msg-preview"><span>Prévia</span><p id="msg-prev"></p></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button type="button" class="btn" id="notif">${ico('bell')}Ativar notificação no computador</button>
+          <button type="button" class="btn" id="test-wa">${ico('whats')}Testar no meu WhatsApp</button>
+          <button class="btn primary">${ico('check')}Salvar configurações</button></div></div>
+      <div class="card card-pad rise"><div class="section-title"><span class="n">4</span><div><h3>Backup dos dados</h3><p>${REMOTE ? 'Os dados estão no banco online. Um backup extra de vez em quando é sempre bom.' : 'Os dados ficam neste navegador. Faça backups com frequência.'}</p></div></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="exp">${ico('download')}Exportar backup</button>
         <label class="btn" style="cursor:pointer">${ico('upload')}Importar backup<input type="file" id="imp" accept="application/json" hidden></label>
         <button type="button" class="btn danger" id="reset">${ico('trash')}Apagar todos os clientes</button></div></div>
@@ -1356,8 +1489,34 @@ function viewConfig() {
         if (!(valor > 0)) return toast('Informe um valor de empréstimo válido.', true);
         const planos = s.planos.map((p, i) => ({ ...p, nome: d[`pn${i}`].trim() || p.nome, qtd: Math.round(+d[`pq${i}`]), valorParcela: +d[`pv${i}`] }));
         if (planos.some(p => !(p.qtd > 0) || !(p.valorParcela > 0))) return toast('Revise as formas de pagamento.', true);
-        Object.assign(s, { empresa: d.empresa.trim() || s.empresa, caixaInicial: +d.caixa || 0, valorEmprestimo: valor, periodicidade: d.periodicidade, planos });
+        const diasPad = $$('input[name=diaPad]:checked').map(i => +i.value);
+        if (!diasPad.length) return toast('Marque pelo menos um dia de cobrança.', true);
+        if (!/^\d{2}:\d{2}$/.test(d.cobHora || '')) return toast('Informe o horário da cobrança.', true);
+        Object.assign(s, {
+          empresa: d.empresa.trim() || s.empresa, caixaInicial: +d.caixa || 0, valorEmprestimo: valor, periodicidade: d.periodicidade, planos,
+          diasCobranca: diasPad, meuWhats: d.meuWhats.trim(),
+          cobranca: { ativo: !!d.cobAtivo, hora: d.cobHora, msgHoje: d.msgHoje.trim() || DEFAULT_DB().settings.cobranca.msgHoje, msgAtraso: d.msgAtraso.trim() || DEFAULT_DB().settings.cobranca.msgAtraso },
+        });
         render(); persist(api.saveSettings(), 'Configurações salvas.');
+      };
+      const f = $('#f');
+      const demo = { nome: 'Maria da Silva', loan: { qtd: 10 } };
+      const prev = () => { $('#msg-prev').textContent = fillMsg(f.elements.msgHoje.value, demo, { n: 3, valor: s.planos[0].valorParcela, venc: todayISO() }); };
+      f.elements.msgHoje.addEventListener('input', prev); prev();
+      f.elements.meuWhats.oninput = e => { e.target.value = maskPhone(e.target.value); };
+      f.elements.meuWhats.value = maskPhone(f.elements.meuWhats.value);
+      $('#test-wa').onclick = () => {
+        const url = waTo(f.elements.meuWhats.value, fillMsg(f.elements.msgHoje.value, demo, { n: 3, valor: s.planos[0].valorParcela, venc: todayISO() }));
+        if (!url) return toast('Preencha o campo "Meu WhatsApp".', true);
+        window.open(url, '_blank', 'noopener');
+      };
+      $('#notif').onclick = async () => {
+        try {
+          if (!('Notification' in window)) throw new Error();
+          const r = await Notification.requestPermission();
+          if (r === 'granted') { new Notification('AR System', { body: `Pronto! Você será avisado às ${s.cobranca.hora} na hora da cobrança.` }); toast('Notificações ativadas.'); }
+          else toast('O navegador não permitiu notificações.', true);
+        } catch (e) { toast('Este navegador não suporta notificações.', true); }
       };
       $('#exp').onclick = () => {
         const blob = new Blob([JSON.stringify({ ...db, users: db.users.map(({ salt, hash, ...u }) => (REMOTE ? u : { ...u, salt, hash })) }, null, 2)], { type: 'application/json' });
