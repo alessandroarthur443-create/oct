@@ -377,6 +377,40 @@ function caixa(modo) {
   });
   return v;
 }
+/* Memória do cliente: junta todos os contratos do mesmo CPF e classifica como pagador ou não pagador.
+   Não pagador = está na lista negra OU tem parcela vencida sem pagamento. */
+function cpfProfile(cpf, excludeId) {
+  const d = digits(cpf);
+  const recs = db.clients.filter(x => digits(x.cpf) === d && x.id !== excludeId).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm));
+  if (!recs.length) return null;
+  let pagas = 0, atrasadas = 0, valorAtraso = 0, quitados = 0, pagasComAtraso = 0;
+  recs.forEach(r => {
+    const i = loanInfo(r);
+    pagas += i.pagas; atrasadas += i.atrasadas.length; valorAtraso += i.valorAtraso;
+    if (i.status === 'quitado') quitados++;
+    pagasComAtraso += r.loan.itens.filter(it => it.pago && it.pagoEm > it.venc).length;
+  });
+  const neg = recs.find(blocked);
+  return { recs, ult: recs[recs.length - 1], pagas, atrasadas, valorAtraso, quitados, pagasComAtraso, neg, pagador: !neg && !atrasadas };
+}
+function profileHTML(pr) {
+  const motivo = pr.neg ? `Na lista negra: ${esc(pr.neg.listaNegra.motivo)}` : pr.atrasadas ? `${pr.atrasadas} parcela(s) em atraso · ${brl(pr.valorAtraso)}` : pr.quitados ? `${pr.quitados} empréstimo(s) quitado(s)` : 'Pagamentos em dia';
+  return `<div class="memo ${pr.pagador ? 'good' : 'bad'}">
+    <div class="memo-head">
+      <div><div class="memo-title">${ico('users')}Cliente já cadastrado</div>
+        <div class="memo-name">${esc(pr.ult.nome)}</div>
+        <div class="memo-sub">${pr.recs.length} empréstimo(s) desde ${fmtDate(pr.recs[0].criadoEm)} · ${motivo}</div></div>
+      <div class="memo-seal">${pr.pagador ? `${ico('check')}PAGADOR` : `${ico('ban')}NÃO PAGADOR`}</div>
+    </div>
+    <div class="memo-stats">
+      <div><b>${pr.pagas}</b><span>parcelas pagas</span></div>
+      <div><b class="${pr.atrasadas ? 't-bad' : ''}">${pr.atrasadas}</b><span>em atraso</span></div>
+      <div><b>${pr.pagasComAtraso}</b><span>pagas com atraso</span></div>
+      <div><b>${pr.quitados}</b><span>quitados</span></div>
+    </div>
+    <div class="memo-list">${pr.recs.map(r => `<a href="#/cliente/${r.id}">Contrato Nº ${contractNo(r)} · ${fmtDate(r.criadoEm)} · ${r.loan.qtd}× ${brl(r.loan.valorParcela)} ${blocked(r) ? '<span class="badge b-dark plain">Lista negra</span>' : LOAN_BADGE[loanInfo(r).status]}</a>`).join('')}</div>
+  </div>`;
+}
 function allInstallments() {
   const out = [];
   db.clients.forEach(c => c.loan.itens.forEach(it => out.push({ c, it, st: instStatus(it) })));
@@ -693,6 +727,7 @@ function viewDashboard() {
 const emptyHTML = (icon, title, text) => `<div class="empty"><div class="e-ico">${ico(icon)}</div><b>${esc(title)}</b>${esc(text)}</div>`;
 
 /* ---------- Clientes ---------- */
+let prefillCPF = null;
 let clientFilter = { q: '', st: 'todos' };
 function viewClientes() {
   const rowsHTML = () => {
@@ -770,6 +805,7 @@ function viewForm(id, route) {
             <div class="field c-4"><label>CPF <span class="req">*</span></label><input name="cpf" value="${v('cpf')}" inputmode="numeric" placeholder="000.000.000-00" required><span class="hint" id="cpf-hint"></span></div>
             <div class="field c-6"><label>Telefone / WhatsApp</label><input name="telefone" value="${v('telefone')}" inputmode="tel" placeholder="(00) 00000-0000"></div>
             <div class="field c-6"><label>Data de nascimento</label><input type="date" name="nascimento" value="${v('nascimento')}"></div>
+            <div class="c-12" id="cpf-mem"></div>
           </div>
         </div>
         <div class="card card-pad rise">
@@ -807,11 +843,19 @@ function viewForm(id, route) {
       el('cpf').oninput = e => {
         e.target.value = maskCPF(e.target.value);
         const ok = digits(e.target.value).length < 11 || cpfValid(e.target.value);
-        const neg = ok && digits(e.target.value).length === 11 && db.clients.find(x => digits(x.cpf) === digits(e.target.value) && x.id !== c?.id && blocked(x));
-        e.target.classList.toggle('invalid', !ok || !!neg);
-        $('#cpf-hint').textContent = !ok ? 'CPF inválido' : neg ? `⚠ Na lista negra: ${neg.listaNegra.motivo}` : '';
+        const full = digits(e.target.value).length === 11;
+        const pr = ok && full ? cpfProfile(e.target.value, c?.id) : null;
+        e.target.classList.toggle('invalid', !ok || !!pr?.neg);
+        $('#cpf-hint').textContent = !ok ? 'CPF inválido' : pr?.neg ? '⚠ CPF na lista negra' : '';
         $('#cpf-hint').className = 'hint err';
+        $('#cpf-mem').innerHTML = pr ? profileHTML(pr) : '';
+        // Memória: preenche os campos vazios com os dados do último cadastro deste CPF
+        if (pr && !editing) {
+          ['nome', 'telefone', 'nascimento', 'cep', 'rua', 'numero', 'complemento', 'bairro', 'cidade', 'uf'].forEach(k => { if (!el(k).value && pr.ult[k]) el(k).value = pr.ult[k]; });
+        }
       };
+      if (!editing && prefillCPF) { el('cpf').value = prefillCPF; prefillCPF = null; }
+      if (el('cpf').value) el('cpf').oninput({ target: el('cpf') });
       el('telefone').oninput = e => { e.target.value = maskPhone(e.target.value); };
       el('uf').oninput = e => { e.target.value = e.target.value.replace(/[^a-z]/gi, '').toUpperCase(); };
       el('cep').oninput = async e => {
@@ -863,8 +907,7 @@ function viewForm(id, route) {
         if (!cpfValid(d.cpf)) { el('cpf').classList.add('invalid'); el('cpf').focus(); return toast('CPF inválido.', true); }
         const neg = db.clients.find(x => digits(x.cpf) === digits(d.cpf) && x.id !== c?.id && blocked(x));
         if (neg) return toast(`CPF na lista negra (${neg.nome}): ${neg.listaNegra.motivo}`, true);
-        const dup = db.clients.find(x => digits(x.cpf) === digits(d.cpf) && x.id !== c?.id);
-        if (dup) return toast(`Este CPF já está cadastrado (${dup.nome}).`, true);
+
         const dados = {
           nome: d.nome.trim(), cpf: maskCPF(d.cpf), telefone: d.telefone, nascimento: d.nascimento,
           cep: d.cep, rua: d.rua.trim(), numero: d.numero.trim(), complemento: d.complemento.trim(), bairro: d.bairro.trim(), cidade: d.cidade.trim(), uf: d.uf,
@@ -904,12 +947,13 @@ function viewCliente(id) {
     title: 'Ficha do cliente', sub: `Cadastrado em ${fmtDate(c.criadoEm)} por ${c.cadastradoPorNome}`,
     actions: `<a class="btn ghost" href="#/clientes">${ico('back')}Clientes</a>
       <button class="btn" onclick="window.print()">${ico('print')}<span class="hide-sm">Imprimir</span></button>
+      ${blocked(c) ? '' : `<a class="btn gold" href="#/novo" id="reloan">${ico('plus')}<span class="hide-sm">Novo empréstimo</span></a>`}
       <a class="btn" href="#/editar/${c.id}">${ico('edit')}<span class="hide-sm">Editar</span></a>
       ${blocked(c) ? (isAdmin() ? `<button class="btn" id="unbl">${ico('ban')}<span class="hide-sm">Tirar da lista negra</span></button>` : '') : `<button class="btn danger" id="bl">${ico('ban')}<span class="hide-sm">Lista negra</span></button>`}
       ${isAdmin() ? `<button class="btn danger" id="del">${ico('trash')}</button>` : ''}`,
     html: `
     <div class="card card-pad rise">
-      <div class="profile"><div class="avatar">${esc(initials(c.nome))}</div><div style="flex:1"><h2>${esc(c.nome)}</h2><div class="muted">Contrato Nº ${contractNo(c)} · ${esc(c.cpf)}${c.telefone ? ' · ' + esc(c.telefone) : ''}</div></div>${blocked(c) ? '<span class="badge b-dark plain">Lista negra</span>' : ''}${LOAN_BADGE[i.status]}</div>
+      <div class="profile"><div class="avatar">${esc(initials(c.nome))}</div><div style="flex:1"><h2>${esc(c.nome)}</h2><div class="muted">Contrato Nº ${contractNo(c)} · ${esc(c.cpf)}${c.telefone ? ' · ' + esc(c.telefone) : ''}</div></div>${(() => { const pr = cpfProfile(c.cpf); return `<span class="seal ${pr.pagador ? 'good' : 'bad'}">${pr.pagador ? 'PAGADOR' : 'NÃO PAGADOR'}</span>`; })()}${blocked(c) ? '<span class="badge b-dark plain">Lista negra</span>' : ''}${LOAN_BADGE[i.status]}</div>
       ${blocked(c) ? `<div class="notice dark mt">${ico('ban')}<div><b>Na lista negra</b> desde ${fmtDate(c.listaNegra.em)} (por ${esc(c.listaNegra.por)}): ${esc(c.listaNegra.motivo)}</div></div>` : ''}
       <div class="kv" style="margin-top:22px;padding-top:20px;border-top:1px solid var(--line-2)">
         <div><span>Endereço</span><b>${esc(end || '—')}</b></div>
@@ -933,6 +977,7 @@ function viewCliente(id) {
           onConfirm() { const it = L.itens.find(x => x.n === +b.dataset.undo); Object.assign(it, { pago: false, pagoEm: null, pagoPor: null }); render({ keepScroll: true }); persist(api.saveClient(c), 'Pagamento desfeito.'); },
         });
       });
+      $('#reloan') && ($('#reloan').onclick = () => { prefillCPF = c.cpf; });
       $('#bl') && ($('#bl').onclick = () => blacklistModal(c));
       $('#unbl') && ($('#unbl').onclick = () => unblacklist(c));
       $('#del') && ($('#del').onclick = () => modal({
