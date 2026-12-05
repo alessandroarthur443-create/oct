@@ -52,5 +52,9 @@ O canto inferior do menu mostra em que modo você está: **"Sincronizado online"
 
 ## Como usar
 
+**Jeito mais simples (uso individual):** baixe o arquivo [`dist/AR-System.html`](dist/AR-System.html), salve no computador e abra com dois cliques.
+Ele contém o sistema inteiro em um arquivo só. Use sempre o **mesmo navegador** e faça backups em **Configurações → Exportar backup**.
+
+
 Abra o `index.html` no navegador ou publique pelo GitHub Pages:
 **Settings → Pages → Branch: `main` / root → Save**.
