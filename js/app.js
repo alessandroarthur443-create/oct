@@ -1,5 +1,5 @@
 /* ==========================================================
-   Lumen Crédito — Gestão de empréstimos e cobrança
+   AR System — Gestão de empréstimos e cobrança
    Os dados ficam salvos no navegador (localStorage).
    ========================================================== */
 'use strict';
@@ -75,7 +75,7 @@ const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const DEFAULT_DB = () => ({
   version: 1,
   settings: {
-    empresa: 'Lumen Crédito',
+    empresa: 'AR System',
     valorEmprestimo: 200,
     periodicidade: 'mensal',
     planos: [
@@ -441,14 +441,23 @@ function shell(app, user, route, v) {
     if (location.hash && location.hash !== '#/') go('#/'); else render();
   };
 }
-const brandHTML = () => `<div class="brand"><div class="brand-mark"></div><div class="brand-name">${esc(db.settings.empresa)}<small>Gestão de crédito</small></div></div>`;
+const LOGO_SVG = `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs>
+  <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22355c"/><stop offset="1" stop-color="#121d36"/></linearGradient>
+  <linearGradient id="lg-au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e2bd"/><stop offset=".55" stop-color="#c9a76b"/><stop offset="1" stop-color="#a8834a"/></linearGradient></defs>
+  <rect width="48" height="48" rx="13" fill="url(#lg-bg)"/>
+  <g fill="none" stroke="url(#lg-au)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9.5 34 17.5 14l8 20M12.6 26.5h9.8"/><path d="M28.5 34V14h5.6a5.6 5.6 0 0 1 0 11.2h-5.6M33.6 25.2 39 34"/></g></svg>`;
+/* Monograma grande (só traço) usado como marca d'água na tela de login */
+const MONO_SVG = `<svg class="mono" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9.5 34 17.5 14l8 20M12.6 26.5h9.8"/><path d="M28.5 34V14h5.6a5.6 5.6 0 0 1 0 11.2h-5.6M33.6 25.2 39 34"/></g></svg>`;
+const brandHTML = () => `<div class="brand"><div class="brand-mark">${LOGO_SVG}</div><div class="brand-name">${esc(db.settings.empresa)}<small>Gestão de crédito</small></div></div>`;
 
 /* ---------- Telas de acesso ---------- */
 function authArt() {
   const s = db.settings;
   const totals = s.planos.map(p => `<div class="auth-stat"><b>${p.qtd}× ${brl(p.valorParcela)}</b><span>${esc(p.nome)}</span></div>`).join('');
   return `<div class="auth-art">
-    <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="ring"></div>
+    <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>${MONO_SVG}
     ${brandHTML()}
     <div>
       <h1>Crédito com <em>clareza</em>, cobrança com elegância.</h1>
@@ -1066,7 +1075,7 @@ function viewConfig() {
 }
 
 (async function boot() {
-  $('#app').innerHTML = '<div class="boot"><div class="brand-mark"></div><span>Carregando…</span></div>';
+  $('#app').innerHTML = `<div class="boot"><div class="brand-mark">${LOGO_SVG}</div><span>Carregando…</span></div>`;
   try { await api.init(); }
   catch (e) {
     $('#app').innerHTML = `<div class="boot"><div class="card card-pad" style="max-width:460px;text-align:center"><h3 class="serif" style="font-weight:400;font-size:22px">Não foi possível conectar</h3><p class="muted">${esc(friendly(e))}</p><button class="btn primary" onclick="location.reload()">Tentar novamente</button></div></div>`;

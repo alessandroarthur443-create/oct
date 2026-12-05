@@ -1,6 +1,8 @@
-# Lumen Crédito · Gestão de Empréstimos e Cobrança
+# AR System · Gestão de Empréstimos e Cobrança
 
 Sistema web com visual claro e premium para controlar empréstimos, fichas de clientes e cobrança.
+
+![Login](docs/login.png)
 
 ![Dashboard](docs/2-dashboard.png)
 

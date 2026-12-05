@@ -1,5 +1,5 @@
 /* ==========================================================
-   Lumen Crédito — tema claro premium
+   AR System — tema claro premium
    ========================================================== */
 :root {
   --bg: #f6f4ef;
@@ -90,7 +90,7 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.01em; }
   content: ""; position: absolute; inset: 26px; border-radius: 50%;
   border: 1px dashed rgba(27, 42, 74, .18);
 }
-.auth-art > * { position: relative; z-index: 1; }
+.auth-art > *:not(.mono):not(.orb) { position: relative; z-index: 1; }
 .auth-art h1 { font-family: var(--serif); font-size: 46px; line-height: 1.08; max-width: 460px; font-weight: 400; }
 .auth-art h1 em { font-style: italic; color: var(--accent); }
 .auth-art p { color: var(--ink-2); max-width: 420px; font-size: 15.5px; }
@@ -121,16 +121,16 @@ h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -.01em; }
 /* ---------- Marca ---------- */
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-mark {
-  width: 38px; height: 38px; border-radius: 12px;
-  background: linear-gradient(140deg, var(--navy), #2c3f68);
-  display: grid; place-items: center;
-  box-shadow: 0 6px 16px -6px rgba(27, 42, 74, .6);
-  position: relative;
+  width: 42px; height: 42px; border-radius: 13px; flex: none;
+  box-shadow: 0 8px 18px -8px rgba(18, 29, 54, .75), inset 0 0 0 1px rgba(255, 255, 255, .06);
 }
-.brand-mark::after {
-  content: ""; width: 14px; height: 14px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f3e2bd, var(--accent-2) 55%, var(--accent));
+.brand-mark .logo { width: 100%; height: 100%; display: block; }
+.auth-art .mono {
+  position: absolute; right: 3%; bottom: 6%;
+  width: min(330px, 31%); height: auto; color: rgba(168, 131, 74, .38);
+  pointer-events: none; z-index: 1;
 }
+.boot .brand-mark { width: 56px; height: 56px; border-radius: 16px; }
 .brand-name { font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1; }
 .brand-name small { display: block; font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--ink-3); letter-spacing: .12em; text-transform: uppercase; margin-top: 4px; }
 
@@ -452,7 +452,7 @@ input.invalid { border-color: var(--bad); box-shadow: 0 0 0 4px rgba(192, 68, 59
   .auth { grid-template-columns: 1fr; }
   .auth-art { padding: 32px 24px; min-height: 280px; }
   .auth-art h1 { font-size: 32px; }
-  .auth-art .ring, .auth-stats { display: none; }
+  .auth-art .mono, .auth-stats { display: none; }
   .shell { grid-template-columns: 1fr; }
   .sidebar {
     position: fixed; left: 0; top: 0; width: 280px;
