@@ -456,8 +456,8 @@ function shell(app, user, route, v) {
   };
 }
 const LOGO_SVG = `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs>
-  <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22355c"/><stop offset="1" stop-color="#121d36"/></linearGradient>
-  <linearGradient id="lg-au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e2bd"/><stop offset=".55" stop-color="#c9a76b"/><stop offset="1" stop-color="#a8834a"/></linearGradient></defs>
+  <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1a3d"/><stop offset="1" stop-color="#071026"/></linearGradient>
+  <linearGradient id="lg-au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00d4ff"/><stop offset=".5" stop-color="#2b8cff"/><stop offset="1" stop-color="#b5ff2e"/></linearGradient></defs>
   <rect width="48" height="48" rx="13" fill="url(#lg-bg)"/>
   <g fill="none" stroke="url(#lg-au)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
   <path d="M9.5 34 17.5 14l8 20M12.6 26.5h9.8"/><path d="M28.5 34V14h5.6a5.6 5.6 0 0 1 0 11.2h-5.6M33.6 25.2 39 34"/></g></svg>`;
@@ -558,21 +558,21 @@ function viewDashboard() {
   let grid = '';
   for (let i = 0; i <= 4; i++) {
     const v = (max / 4) * i, yy = y(v);
-    grid += `<line x1="${pl}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#efece4"/><text x="${pl - 8}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="#8a91a0">${Math.round(v)}</text>`;
+    grid += `<line x1="${pl}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#eaf0fa"/><text x="${pl - 8}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="#8792a8">${Math.round(v)}</text>`;
   }
   const bars = months.map((m, i) => {
     const cx = pl + cw * i + cw / 2;
-    return `<rect x="${cx - bw - 2}" y="${y(m.prev)}" width="${bw}" height="${H - pb - y(m.prev)}" rx="5" fill="#dfe5f1"><title>Previsto: ${brl(m.prev)}</title></rect>
+    return `<rect x="${cx - bw - 2}" y="${y(m.prev)}" width="${bw}" height="${H - pb - y(m.prev)}" rx="5" fill="#d6e4ff"><title>Previsto: ${brl(m.prev)}</title></rect>
       <rect x="${cx + 2}" y="${y(m.rec)}" width="${bw}" height="${H - pb - y(m.rec)}" rx="5" fill="url(#gold)"><title>Recebido: ${brl(m.rec)}</title></rect>
-      <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11.5" fill="#4a5468">${m.label}</text>`;
+      <text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11.5" fill="#475572">${m.label}</text>`;
   }).join('');
-  const chart = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Previsto e recebido por mês"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a76b"/><stop offset="1" stop-color="#a8834a"/></linearGradient></defs>${grid}${bars}</svg>`;
+  const chart = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Previsto e recebido por mês"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3f01f"/><stop offset="1" stop-color="#4a9a00"/></linearGradient></defs>${grid}${bars}</svg>`;
 
   // Donut de parcelas
   const cnt = { paga: 0, pendente: 0, atrasada: 0 };
   all.forEach(x => { cnt[x.st === 'hoje' ? 'pendente' : x.st]++; });
   const tot = all.length || 1;
-  const seg = [['paga', '#2f7d5b', 'Pagas'], ['pendente', '#c9a76b', 'A vencer'], ['atrasada', '#c0443b', 'Atrasadas']];
+  const seg = [['paga', '#7ccf00', 'Pagas'], ['pendente', '#0a5cff', 'A vencer'], ['atrasada', '#c0443b', 'Atrasadas']];
   let off = 0;
   const R = 52, CIRC = 2 * Math.PI * R;
   const arcs = seg.map(([k, color]) => {
@@ -580,9 +580,9 @@ function viewDashboard() {
     const s = `<circle r="${R}" cx="75" cy="75" fill="none" stroke="${color}" stroke-width="16" stroke-dasharray="${len} ${CIRC - len}" stroke-dashoffset="${-off}" transform="rotate(-90 75 75)"/>`;
     off += len; return all.length ? s : '';
   }).join('');
-  const donut = `<svg viewBox="0 0 150 150"><circle r="${R}" cx="75" cy="75" fill="none" stroke="#f0ede6" stroke-width="16"/>${arcs}
-    <text x="75" y="72" text-anchor="middle" font-family="Fraunces, serif" font-size="26" font-weight="600" fill="#121a2b">${all.length}</text>
-    <text x="75" y="92" text-anchor="middle" font-size="10.5" fill="#8a91a0">parcelas</text></svg>`;
+  const donut = `<svg viewBox="0 0 150 150"><circle r="${R}" cx="75" cy="75" fill="none" stroke="#edf2fa" stroke-width="16"/>${arcs}
+    <text x="75" y="72" text-anchor="middle" font-family="Sora, sans-serif" font-size="26" font-weight="600" fill="#0b1430">${all.length}</text>
+    <text x="75" y="92" text-anchor="middle" font-size="10.5" fill="#8792a8">parcelas</text></svg>`;
 
   // Ranking de funcionários
   const byEmp = {};
@@ -599,7 +599,7 @@ function viewDashboard() {
   </div>
   <div class="grid g-2 mt">
     <div class="card rise"><div class="card-head"><div><h3>Fluxo de recebimentos</h3><div class="muted">Últimos 6 meses</div></div>
-      <div class="legend"><span><i style="background:#dfe5f1"></i>Previsto</span><span><i style="background:#a8834a"></i>Recebido</span></div></div>
+      <div class="legend"><span><i style="background:#d6e4ff"></i>Previsto</span><span><i style="background:#4a9a00"></i>Recebido</span></div></div>
       <div class="chart">${chart}</div></div>
     <div class="card rise"><div class="card-head"><div><h3>Situação das parcelas</h3><div class="muted">Todos os contratos</div></div></div>
       <div class="donut-wrap">${donut}<div class="donut-list">${seg.map(([k, c, l]) => `<div><span><i style="background:${c}"></i>${l}</span><b>${cnt[k]}</b></div>`).join('')}</div></div></div>
