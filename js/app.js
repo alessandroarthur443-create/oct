@@ -7,6 +7,20 @@
 const STORE_KEY = 'lumen.credito.v1';
 const SESSION_KEY = 'lumen.credito.session';
 
+/* ---------- Armazenamento seguro (alguns navegadores bloqueiam) ---------- */
+function safeStore(kind) {
+  const mem = {};
+  let st = null;
+  try { st = window[kind]; const k = '__t'; st.setItem(k, k); st.removeItem(k); } catch (e) { st = null; }
+  return {
+    getItem: k => { try { return st ? st.getItem(k) : (mem[k] ?? null); } catch (e) { return mem[k] ?? null; } },
+    setItem: (k, v) => { mem[k] = String(v); try { st && st.setItem(k, v); } catch (e) { /* cheio ou bloqueado: fica em memória */ } },
+    removeItem: k => { delete mem[k]; try { st && st.removeItem(k); } catch (e) { /* ignora */ } },
+  };
+}
+const LS = safeStore('localStorage');
+const SS = safeStore('sessionStorage');
+
 /* ---------- Utilitários ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -89,12 +103,12 @@ const DEFAULT_DB = () => ({
 let db = load();
 function load() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+    const raw = JSON.parse(LS.getItem(STORE_KEY));
     if (raw && raw.settings && Array.isArray(raw.users)) return raw;
   } catch (e) { /* dados corrompidos: começa do zero */ }
   return DEFAULT_DB();
 }
-function save() { if (!REMOTE) localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+function save() { if (!REMOTE) LS.setItem(STORE_KEY, JSON.stringify(db)); }
 
 /* ---------- Camada de dados: navegador (local) ou online (Supabase) ---------- */
 const CFG = window.LUMEN_CONFIG || {};
@@ -180,7 +194,7 @@ const api = {
     usuario = cleanUser(usuario);
     if (!REMOTE) {
       const u = await makeUser({ nome, usuario, senha, papel: 'admin' });
-      db.users.push(u); save(); sessionStorage.setItem(SESSION_KEY, u.id); return u;
+      db.users.push(u); save(); SS.setItem(SESSION_KEY, u.id); return u;
     }
     const { data, error } = await sb.auth.signUp({ email: toEmail(usuario), password: senha });
     if (error) throw error;
@@ -195,7 +209,7 @@ const api = {
     if (!REMOTE) {
       const u = db.users.find(x => x.usuario === usuario);
       if (!u || (await hashPw(senha, u.salt)) !== u.hash) throw new Error('Usuário ou senha incorretos.');
-      sessionStorage.setItem(SESSION_KEY, u.id); return u;
+      SS.setItem(SESSION_KEY, u.id); return u;
     }
     const { data, error } = await sb.auth.signInWithPassword({ email: toEmail(usuario), password: senha });
     if (error) throw error;
@@ -204,7 +218,7 @@ const api = {
     await api.refresh(); subscribe(); return me;
   },
   async logout() {
-    if (!REMOTE) { sessionStorage.removeItem(SESSION_KEY); return; }
+    if (!REMOTE) { SS.removeItem(SESSION_KEY); return; }
     me = null;
     if (channel) { sb.removeChannel(channel); channel = null; }
     await sb.auth.signOut().catch(() => {});
@@ -247,7 +261,7 @@ const api = {
     must(await sb.from('config').upsert({ id: 1, dados: db.settings }));
   },
   async importData(data) {
-    if (!REMOTE) { db = data; save(); if (!currentUser()) sessionStorage.removeItem(SESSION_KEY); return; }
+    if (!REMOTE) { db = data; save(); if (!currentUser()) SS.removeItem(SESSION_KEY); return; }
     db.settings = data.settings; db.clients = data.clients;
     must(await sb.from('config').upsert({ id: 1, dados: data.settings }));
     if (data.clients.length) must(await sb.from('clientes').upsert(data.clients.map(c => ({ id: c.id, dados: c, atualizado_em: new Date().toISOString() }))));
@@ -269,7 +283,7 @@ async function makeUser({ nome, usuario, senha, papel }) {
   const salt = uid() + uid();
   return { id: uid(), nome: nome.trim(), usuario: usuario.trim().toLowerCase(), papel, salt, hash: await hashPw(senha, salt), criadoEm: new Date().toISOString() };
 }
-const currentUser = () => (REMOTE ? me : db.users.find(u => u.id === sessionStorage.getItem(SESSION_KEY)));
+const currentUser = () => (REMOTE ? me : db.users.find(u => u.id === SS.getItem(SESSION_KEY)));
 const isAdmin = () => currentUser()?.papel === 'admin';
 
 /* ---------- Regras de negócio ---------- */
