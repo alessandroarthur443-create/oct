@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1024px;height:1536px;font-family:Inter,sans-serif;overflow:hidden}
+.e{font-family:'Noto Color Emoji';font-style:normal}
+.p{position:relative;width:1024px;height:1536px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#4a0a7a 0,#1a0333 45%,#07000f 80%)}
+.grid3d{position:absolute;left:-300px;right:-300px;top:640px;height:700px;transform:perspective(500px) rotateX(62deg);transform-origin:top;background-image:linear-gradient(#ff2bd6aa 2px,transparent 2px),linear-gradient(90deg,#ff2bd6aa 2px,transparent 2px);background-size:80px 80px;mask-image:linear-gradient(180deg,#000,transparent 85%);opacity:.55}
+.ht{position:absolute;inset:0;background-image:radial-gradient(#00f0ff30 2px,transparent 2.5px);background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 55%)}
+.sun{position:absolute;left:50%;top:560px;width:1800px;height:1800px;margin:-900px 0 0 -900px;border-radius:50%;background:repeating-conic-gradient(#ff2bd614 0 7deg,transparent 7deg 15deg)}
+/* header */
+.k{position:absolute;top:44px;left:0;right:0;text-align:center}
+.k .pill{display:inline-flex;align-items:center;gap:10px;background:#0b0016;border:3px solid #39ff88;color:#39ff88;text-shadow:0 0 12px #39ff88;font-weight:900;font-size:26px;letter-spacing:3px;padding:12px 28px;border-radius:50px;box-shadow:0 0 22px #39ff8888,inset 0 0 14px #39ff8855}
+.k .pill i{width:14px;height:14px;border-radius:50%;background:#2bff88;box-shadow:0 0 0 6px #2bff8840}
+.h1{position:absolute;top:118px;left:0;right:0;text-align:center;font-family:'Inter Display';font-weight:900;font-size:150px;line-height:1;letter-spacing:-6px;color:#fff7a0;
+ text-shadow:0 0 6px #ffe600,0 0 18px #ffe600,0 0 40px #ffb300,0 0 80px #ff8a00,0 6px 0 #b37a00}
+.h2{position:absolute;top:276px;left:0;right:0;text-align:center}
+.h4{position:absolute;top:370px;left:0;right:0;text-align:center;font-family:'Inter Display';font-weight:900;font-size:128px;line-height:1;letter-spacing:-5px;color:#ffe3fb;text-shadow:0 0 6px #ff2bd6,0 0 20px #ff2bd6,0 0 44px #ff2bd6,0 0 90px #b300ff}
+.h2 span{display:inline-block;background:#0b0016;border:3px solid #00f0ff;color:#fff;text-shadow:0 0 10px #00f0ff;font-family:'Inter Display';font-weight:900;font-size:54px;letter-spacing:-2px;padding:6px 28px 12px;border-radius:18px;transform:rotate(-2deg);box-shadow:0 0 24px #00f0ffaa,inset 0 0 16px #00f0ff66}
+.h3{position:absolute;top:516px;left:0;right:0;text-align:center;font-weight:900;font-size:26px;color:#07000f;letter-spacing:4px}.h3 span{background:#00f0ff;padding:8px 22px;border-radius:40px;box-shadow:0 0 26px #00f0ffcc}
+/* money fan */
+.fan{position:absolute;left:50%;top:960px;width:0;height:0}
+.note{position:absolute;left:-150px;top:-380px;width:300px;height:150px;border-radius:12px;border:3px solid #ffffffcc;overflow:hidden;transform-origin:150px 380px;box-shadow:0 14px 24px #0005}
+.note:before{content:"";position:absolute;inset:0;background:var(--g)}
+.note:after{content:"";position:absolute;inset:10px;border:2px dashed #ffffffaa;border-radius:6px;background:repeating-linear-gradient(45deg,#ffffff1c 0 5px,transparent 5px 12px)}
+.note b{position:absolute;right:18px;top:10px;font-size:50px;font-weight:900;color:#fff;z-index:2;text-shadow:0 3px 0 #0003}
+.note s{position:absolute;left:18px;top:16px;width:72px;height:72px;border-radius:50%;border:3px solid #ffffff99;background:#ffffff33;z-index:2;text-decoration:none;color:#fff;font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center}
+.note u{position:absolute;left:18px;bottom:12px;text-decoration:none;font-weight:900;font-size:24px;color:#fff;z-index:2}
+.n100{--g:linear-gradient(135deg,#5fc4ff,#1f8fe0 55%,#8fd8ff)}
+.n50{--g:linear-gradient(135deg,#ffd24a,#f39a00 55%,#ffe08a)}
+.n200{--g:linear-gradient(135deg,#d9bf8f,#a07a3c 55%,#ecdcb8)}
+.n20{--g:linear-gradient(135deg,#ffb27a,#f07f3a 55%,#ffd0a8)}
+.n10{--g:linear-gradient(135deg,#ff8fb0,#e0336a 55%,#ffb3c9)}
+/* value */
+.val{position:absolute;left:50%;top:680px;transform:translateX(-50%) rotate(-3deg);width:640px;text-align:center;background:#0b0016;border-radius:40px;padding:22px 0 26px;border:6px solid #ffe600;
+ box-shadow:0 0 30px #ffe600,0 0 70px #ffb30088,inset 0 0 30px #ffe60044,0 30px 60px #000a}
+.val .a{font-weight:900;font-size:34px;color:#fff;letter-spacing:6px}
+.val .b{font-family:'Inter Display';font-weight:900;font-size:180px;line-height:.9;letter-spacing:-8px;
+ background:linear-gradient(180deg,#fff27a,#ffe600 45%,#ffb300);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ffd000) drop-shadow(0 5px 0 #b35c00)}
+.val .b small{font-size:84px;letter-spacing:-2px;vertical-align:top;position:relative;top:30px}
+.val .c{display:inline-block;margin-top:6px;background:#ff2bd6;color:#fff;box-shadow:0 0 24px #ff2bd6;font-weight:900;font-size:30px;padding:10px 26px;border-radius:14px}
+.coin{position:absolute;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffcd1f 45%,#d99a00);box-shadow:0 12px 20px #0005,inset 0 -7px 0 #c08400;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:38px;color:#8a5a00}
+/* bottom panel */
+.panel{position:absolute;left:0;right:0;top:1010px;bottom:0;background:#0b0016;border-radius:60px 60px 0 0;border-top:4px solid #ff2bd6;box-shadow:0 -6px 40px #ff2bd688}
+.bens{position:absolute;left:50px;right:50px;top:1044px;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+.ben{display:flex;align-items:center;gap:12px;color:#fff;font-weight:800;font-size:23px}
+.ben .ck{flex:none;width:40px;height:40px;border-radius:50%;background:#39ff88;color:#07000f;box-shadow:0 0 14px #39ff88;font-weight:900;font-size:24px;display:flex;align-items:center;justify-content:center}
+.apl{position:absolute;left:0;right:0;top:1150px;text-align:center;color:#00f0ff;font-weight:900;font-size:18px;letter-spacing:4px;text-shadow:0 0 10px #00f0ff}
+.who{position:absolute;left:24px;right:24px;top:1178px;display:flex;gap:8px;flex-wrap:nowrap!important;justify-content:center;flex-wrap:wrap}
+.who div{background:#12002a;border:2px solid #00f0ff;color:#fff;box-shadow:0 0 12px #00f0ff66;font-weight:900;font-size:19px;padding:6px 14px;white-space:nowrap;border-radius:40px;display:flex;align-items:center;gap:6px}
+.who div.hot{border-color:#ff2bd6;box-shadow:0 0 12px #ff2bd688}
+/* whatsapp cta */
+.wa{position:absolute;left:50px;right:50px;top:1236px;height:116px;border-radius:70px;background:linear-gradient(180deg,#3dff8a,#12c95a);display:flex;align-items:center;padding:0 16px 0 18px;gap:18px;
+ box-shadow:0 8px 0 #0a8a3c,0 0 0 6px #3dff8a44,0 0 50px #3dff8a,0 0 110px #3dff8a88}
+.wa .ic{flex:none;width:98px;height:98px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:54px}
+.wa b{display:block;font-family:'Inter Display';font-weight:900;font-size:54px;color:#062e17;line-height:1;letter-spacing:-1px}
+.wa span{display:block;font-weight:800;font-size:22px;color:#062e17;margin-top:4px}
+.wa .go{margin-left:auto;flex:none;width:98px;height:98px;border-radius:50%;background:#062e17;color:#3dff8a;font-size:56px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.hand{position:absolute;right:40px;top:1306px;font-size:70px;transform:rotate(-20deg);filter:drop-shadow(0 8px 10px #0008)}
+.sub{position:absolute;left:0;right:0;top:1368px;text-align:center;color:#fff;font-weight:800;font-size:26px}
+.sub em{font-style:normal;color:#ffe600;text-shadow:0 0 12px #ffe600}
+.foot{position:absolute;left:30px;right:30px;bottom:40px;height:76px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;background:#160030;border:2px solid #ff2bd655;border-radius:22px}
+.f{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:900;font-size:15px;color:#fff;line-height:1.15;white-space:nowrap;border-right:2px solid #ffffff1a}
+.f:last-child{border:none}
+.f .e{flex:none;font-size:22px;width:42px;height:42px;border-radius:12px;background:#2a0a4a;display:flex;align-items:center;justify-content:center}
+.f em{font-style:normal;color:#39ff88}
+.disc{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#ffffff80;font-size:13px;font-weight:600}
+</style></head><body>
+<div class="p">
+ <div class="ht"></div><div class="sun"></div><div class="grid3d"></div>
+ <div class="k"><div class="pill"><i></i>APROVAÇÃO RÁPIDA</div></div>
+ <div class="h1">EMPRÉSTIMO</div>
+ <div class="h2"><span>PARA MOTORISTA DE</span></div>
+ <div class="h4">APLICATIVO</div>
+ <div class="h3"><span>CARRO • MOTO • ENTREGAS • COMÉRCIOS</span></div>
+
+ <div class="fan">
+  <div class="note n10" style="transform:rotate(-48deg)"><s>R$</s><b>10</b><u>DEZ</u></div>
+  <div class="note n200" style="transform:rotate(-24deg)"><s>R$</s><b>200</b><u>DUZENTOS</u></div>
+  <div class="note n50" style="transform:rotate(0deg)"><s>R$</s><b>50</b><u>CINQUENTA</u></div>
+  <div class="note n20" style="transform:rotate(24deg)"><s>R$</s><b>20</b><u>VINTE</u></div>
+  <div class="note n100" style="transform:rotate(48deg)"><s>R$</s><b>100</b><u>CEM</u></div>
+ </div>
+
+ <div class="panel"></div>
+ <div class="val"><div class="a">VALOR INICIAL</div><div class="b"><small>R$</small>300</div><div class="c">COM PEQUENAS PARCELAS DIÁRIAS</div></div>
+ <div class="e" style="position:absolute;left:70px;top:880px;font-size:120px;transform:rotate(-6deg);filter:drop-shadow(0 0 18px #ff2bd6)">🚗</div>
+ <div class="e" style="position:absolute;left:800px;top:620px;font-size:120px;transform:scaleX(-1) rotate(-8deg);filter:drop-shadow(0 0 18px #00f0ff)">🛵</div>
+
+ <div class="bens">
+  <div class="ben"><div class="ck">✓</div>Mais dinheiro no dia a dia</div>
+  <div class="ben"><div class="ck">✓</div>Manutenção e pneus em dia</div>
+  <div class="ben"><div class="ck">✓</div>Abasteça e rode mais</div>
+  <div class="ben"><div class="ck">✓</div>Pague um pouco por dia</div>
+ </div>
+ <div class="apl">PARA QUEM RODA EM</div>
+ <div class="who">
+  <div><i class="e">🚗</i>Uber</div><div><i class="e">🚕</i>99</div><div><i class="e">🚙</i>inDrive</div><div class="hot"><i class="e">🛵</i>iFood</div><div class="hot"><i class="e">🛵</i>Rappi</div><div class="hot"><i class="e">📦</i>Lalamove</div><div class="hot"><i class="e">📦</i>Loggi</div>
+ </div>
+
+ <div class="wa"><div class="ic e">💬</div><div><b>CHAME NO WHATSAPP</b><span>E solicite sua simulação agora!</span></div><div class="go">➜</div></div>
+ <div class="hand e">👆</div>
+ <div class="sub">É rápido, fácil e <em>sem burocracia!</em> Não pare de rodar!</div>
+
+ <div class="foot">
+  <div class="f"><i class="e">⚡</i><span>APROVAÇÃO<br>RÁPIDA</span></div>
+  <div class="f"><i class="e">🛡️</i><span>SEUS DADOS<br>SEGUROS</span></div>
+  <div class="f"><i class="e">🤝</i><span>ATENDIMENTO<br>PERSONALIZADO</span></div>
+  <div class="f"><i class="e">📈</i><span>JUNTOS PELO<br><em>SEU CRESCIMENTO!</em></span></div>
+ </div>
+<div class="disc">Uber, 99, inDrive, iFood, Rappi, Lalamove e Loggi são marcas de seus respectivos donos. Sem vínculo com essas empresas.</div>
+</div>
+</body></html>
