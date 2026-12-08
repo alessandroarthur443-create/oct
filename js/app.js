@@ -95,6 +95,7 @@ const P = {
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`;
 
 /* ---------- Banco de dados local ---------- */
+const OLD_MSGS = ['Olá, {nome}! Lembrando da parcela de hoje, no valor de {valor} (parcela {parcela}). Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}', 'Olá, {nome}! A parcela {parcela}, no valor de {valor}, venceu em {vencimento} e ainda está em aberto. Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}'];
 const DEFAULT_DB = () => ({
   version: 1,
   settings: {
@@ -107,8 +108,8 @@ const DEFAULT_DB = () => ({
     cobranca: {
       ativo: true,
       hora: '10:00',
-      msgHoje: 'Olá, {nome}! Lembrando da parcela de hoje, no valor de {valor} (parcela {parcela}). Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}',
-      msgAtraso: 'Olá, {nome}! A parcela {parcela}, no valor de {valor}, venceu em {vencimento} e ainda está em aberto. Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}',
+      msgHoje: 'Olá, {nome}! Lembrando da parcela de hoje, no valor de {valor} (parcela {parcela}) do seu empréstimo de {emprestimo}. Faltam {restante} para quitar. Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}',
+      msgAtraso: 'Olá, {nome}! A parcela {parcela}, no valor de {valor}, venceu em {vencimento} e ainda está em aberto. Do seu empréstimo de {emprestimo}, faltam {restante} para quitar. Vamos nos ajudar e agilizar o pagamento! 🙏\n{empresa}',
     },
     planos: [
       { id: 'p10', nome: 'Modalidade 1', qtd: 10, valorParcela: 32 },
@@ -134,6 +135,8 @@ function migrate(d) {
   if (!Array.isArray(d.settings.diasCobranca) || !d.settings.diasCobranca.length) d.settings.diasCobranca = def.diasCobranca;
   if (d.settings.meuWhats == null) d.settings.meuWhats = '';
   d.settings.cobranca = { ...def.cobranca, ...(d.settings.cobranca || {}) };
+  if (d.settings.cobranca.msgHoje === OLD_MSGS[0]) d.settings.cobranca.msgHoje = def.cobranca.msgHoje;
+  if (d.settings.cobranca.msgAtraso === OLD_MSGS[1]) d.settings.cobranca.msgAtraso = def.cobranca.msgAtraso;
   return d;
 }
 function save() { if (!REMOTE) LS.setItem(STORE_KEY, JSON.stringify(db)); }
@@ -447,6 +450,8 @@ function fillMsg(tpl, c, it) {
   const v = {
     nome: c.nome.trim().split(/\s+/)[0], nome_completo: c.nome, valor: brl(it.valor), parcela: `${it.n}/${c.loan.qtd}`,
     vencimento: fmtDate(it.venc), dias_atraso: String(Math.max(0, daysBetween(it.venc, todayISO()))), empresa: db.settings.empresa,
+    emprestimo: brl(c.loan.valor ?? db.settings.valorEmprestimo), total: brl(c.loan.total ?? 0),
+    restante: brl(c.loan.itens ? c.loan.itens.filter(i => !i.pago).reduce((t, i) => t + i.valor, 0) : 0),
   };
   return String(tpl || '').replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 }
@@ -1469,7 +1474,7 @@ function viewConfig() {
           <div class="field c-12"><label>Dias de cobrança (padrão para novos contratos)</label>${[1, 2, 3, 4, 5, 6, 0].reduce((h, d) => h + `<label class="day"><input type="checkbox" name="diaPad" value="${d}" ${s.diasCobranca.includes(d) ? 'checked' : ''}><span>${DIAS[d]}</span></label>`, '<div class="days">') + '</div>'}</div>
           <div class="field c-6"><label>Mensagem: parcela que vence hoje</label><textarea name="msgHoje" rows="4">${esc(s.cobranca.msgHoje)}</textarea></div>
           <div class="field c-6"><label>Mensagem: parcela atrasada</label><textarea name="msgAtraso" rows="4">${esc(s.cobranca.msgAtraso)}</textarea></div>
-          <div class="c-12 hint">Palavras que o sistema troca sozinho: <code>{nome}</code> <code>{nome_completo}</code> <code>{valor}</code> <code>{parcela}</code> <code>{vencimento}</code> <code>{dias_atraso}</code> <code>{empresa}</code></div>
+          <div class="c-12 hint">Palavras que o sistema troca sozinho: <code>{nome}</code> <code>{nome_completo}</code> <code>{valor}</code> <code>{parcela}</code> <code>{vencimento}</code> <code>{dias_atraso}</code> <code>{emprestimo}</code> <code>{total}</code> <code>{restante}</code> <code>{empresa}</code></div>
           <div class="c-12 msg-preview"><span>Prévia</span><p id="msg-prev"></p></div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px">
@@ -1500,7 +1505,7 @@ function viewConfig() {
         render(); persist(api.saveSettings(), 'Configurações salvas.');
       };
       const f = $('#f');
-      const demo = { nome: 'Maria da Silva', loan: { qtd: 10 } };
+      const demo = { nome: 'Maria da Silva', loan: { qtd: s.planos[0].qtd, valor: s.valorEmprestimo, total: s.planos[0].qtd * s.planos[0].valorParcela, itens: Array.from({ length: s.planos[0].qtd }, (_, i) => ({ pago: i < 2, valor: s.planos[0].valorParcela })) } };
       const prev = () => { $('#msg-prev').textContent = fillMsg(f.elements.msgHoje.value, demo, { n: 3, valor: s.planos[0].valorParcela, venc: todayISO() }); };
       f.elements.msgHoje.addEventListener('input', prev); prev();
       f.elements.meuWhats.oninput = e => { e.target.value = maskPhone(e.target.value); };
