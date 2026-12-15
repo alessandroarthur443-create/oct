@@ -25,6 +25,18 @@ Sistema web com visual claro e premium para controlar empréstimos, fichas de cl
 - **Atrasados:** todas as parcelas vencidas, com dias de atraso.
 - **Configurações** (admin): nome da empresa, capital inicial em caixa, valor do empréstimo, planos, periodicidade, cobrança pelo WhatsApp (horário, mensagens, seu número, dias de cobrança) e backup.
 
+
+## Versão online (celular e computador com os mesmos dados)
+
+A versão publicada no Claude (link do artefato **AR System**) guarda os dados num banco online privado, só seu.
+Abra o mesmo link no computador e no celular, logado na mesma conta Claude, e os dois mostram os mesmos clientes;
+o que você cadastra num aparece no outro sozinho.
+
+**Levar os clientes do arquivo antigo para a versão online:**
+1. No arquivo `AR-System.html` do computador, vá em **Configurações → Backup → Exportar** (salva um arquivo `backup-AAAA-MM-DD.json`).
+2. Abra o link da versão online. Na tela de primeiro acesso, clique em **Já tenho um backup: importar** e escolha esse arquivo.
+3. Entre com o mesmo usuário e senha de sempre.
+
 ## Dados compartilhados entre todos (banco online)
 
 Com o banco online, **todos os funcionários veem e salvam os mesmos dados**, em qualquer computador ou celular,

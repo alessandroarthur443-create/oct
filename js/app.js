@@ -139,7 +139,7 @@ function migrate(d) {
   if (d.settings.cobranca.msgAtraso === OLD_MSGS[1]) d.settings.cobranca.msgAtraso = def.cobranca.msgAtraso;
   return d;
 }
-function save() { if (!REMOTE) LS.setItem(STORE_KEY, JSON.stringify(db)); }
+function save() { if (CLOUD) return cloudSave(); if (!REMOTE) LS.setItem(STORE_KEY, JSON.stringify(db)); }
 
 /* ---------- Camada de dados: navegador (local) ou online (Supabase) ---------- */
 const CFG = window.LUMEN_CONFIG || {};
@@ -292,7 +292,7 @@ const api = {
     must(await sb.from('config').upsert({ id: 1, dados: db.settings }));
   },
   async importData(data) {
-    if (!REMOTE) { db = data; save(); if (!currentUser()) SS.removeItem(SESSION_KEY); return; }
+    if (!REMOTE) { db = migrate(data); save(); if (!currentUser()) SS.removeItem(SESSION_KEY); return; }
     db.settings = data.settings; db.clients = data.clients;
     must(await sb.from('config').upsert({ id: 1, dados: data.settings }));
     if (data.clients.length) must(await sb.from('clientes').upsert(data.clients.map(c => ({ id: c.id, dados: c, atualizado_em: new Date().toISOString() }))));
@@ -303,6 +303,100 @@ const api = {
     must(await sb.from('clientes').delete().neq('id', ''));
   },
 };
+
+
+/* ---------- Banco online da versão publicada (celular + computador com os mesmos dados) ---------- */
+let CLOUD = false, cdb = null, cloudSaved = {}, cloudChain = Promise.resolve(), cloudTimer = null, cloudFailNotified = false;
+const ONLINE = () => REMOTE || CLOUD;
+const inClaude = () => typeof window.claude?.use === 'function';
+const plain = o => JSON.parse(JSON.stringify(o));
+function canon(v) {
+  if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
+  return JSON.stringify(v === undefined ? null : v);
+}
+const metaBody = () => ({ settings: db.settings, users: db.users });
+const byCriado = (a, b) => String(a.criadoEm || '').localeCompare(String(b.criadoEm || ''));
+function cloudState() {
+  const o = { meta: canon(metaBody()) };
+  db.clients.forEach(c => { o['c:' + c.id] = canon(c); });
+  return o;
+}
+const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('O banco online demorou para responder. Verifique a internet e tente de novo.')), ms))]);
+async function cloudInit() {
+  cdb = await timeout(window.claude.use('db'), 30000);
+  if (!cdb) throw new Error('Não foi possível abrir o banco online. Confira se você está conectado na sua conta Claude e tente de novo.');
+  const [m, cs] = await timeout(Promise.all([cdb.doc('sistema/principal').get(), cdb.collection('clientes').get()]), 30000);
+  const d = DEFAULT_DB();
+  if (m.exists) { const md = plain(m.data()); d.settings = { ...d.settings, ...(md.settings || {}) }; d.users = Array.isArray(md.users) ? md.users : []; }
+  d.clients = cs.docs.map(x => plain(x.data()).dados).filter(c => c && c.id).sort(byCriado);
+  db = migrate(d);
+  cloudSaved = cloudState();
+  CLOUD = true;
+  cloudListen();
+}
+function cloudListen() {
+  const softRender = () => {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      if (!$('.shell')) { if (!currentUser()) render(); return; }
+      const route = location.hash.replace(/^#\/?/, '').split('/')[0];
+      if (['novo', 'editar', 'config'].includes(route) || $('#modal-root').innerHTML) return;
+      render({ keepScroll: true });
+    }, 300);
+  };
+  cdb.doc('sistema/principal').onSnapshot(snap => {
+    if (snap.metadata.hasPendingWrites || !snap.exists) return;
+    const md = plain(snap.data()); const k = canon({ settings: md.settings, users: md.users });
+    if (k === cloudSaved.meta || k === canon(metaBody())) { cloudSaved.meta = k; return; }
+    db.settings = migrate({ settings: { ...DEFAULT_DB().settings, ...(md.settings || {}) } }).settings;
+    db.users = Array.isArray(md.users) ? md.users : db.users;
+    cloudSaved.meta = canon(metaBody()); softRender();
+  }, () => {});
+  cdb.collection('clientes').onSnapshot(snap => {
+    let changed = false;
+    snap.docChanges().forEach(ch => {
+      if (ch.doc.metadata.hasPendingWrites) return;
+      const key = 'c:' + ch.doc.id;
+      if (ch.type === 'removed') {
+        if (cloudSaved[key] && db.clients.some(c => c.id === ch.doc.id)) { db.clients = db.clients.filter(c => c.id !== ch.doc.id); delete cloudSaved[key]; changed = true; }
+        return;
+      }
+      const c = plain(ch.doc.data()).dados; if (!c || !c.id) return;
+      const k = canon(c); const i = db.clients.findIndex(x => x.id === c.id);
+      if (i >= 0 && canon(db.clients[i]) === k) { cloudSaved[key] = k; return; }
+      if (i >= 0) db.clients[i] = c; else { db.clients.push(c); db.clients.sort(byCriado); }
+      cloudSaved[key] = k; changed = true;
+    });
+    if (changed) softRender();
+  }, () => {});
+}
+function cloudSave() {
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => { cloudChain = cloudChain.then(cloudFlush, cloudFlush); }, 250);
+  return cloudChain;
+}
+async function cloudFlush() {
+  const now = cloudState(); let failed = false;
+  const jobs = [];
+  for (const k of Object.keys(now)) {
+    if (now[k] === cloudSaved[k]) continue;
+    const ref = k === 'meta' ? cdb.doc('sistema/principal') : cdb.collection('clientes').doc(k.slice(2));
+    const body = k === 'meta' ? plain(metaBody()) : { dados: plain(db.clients.find(c => 'c:' + c.id === k)), atualizadoEm: new Date().toISOString() };
+    jobs.push(ref.set(body).then(() => { cloudSaved[k] = now[k]; }));
+  }
+  for (const k of Object.keys(cloudSaved)) {
+    if (k in now || !k.startsWith('c:')) continue;
+    jobs.push(cdb.collection('clientes').doc(k.slice(2)).delete().then(() => { delete cloudSaved[k]; }));
+  }
+  const res = await Promise.allSettled(jobs);
+  failed = res.some(r => r.status === 'rejected');
+  if (failed) {
+    const err = res.find(r => r.status === 'rejected').reason;
+    if (!cloudFailNotified) { toast(err?.code === 'quota_exceeded' ? 'O banco online está cheio. Exporte um backup e me avise.' : 'Sem conexão: não deu para salvar online. Vou tentar de novo sozinho.', true); cloudFailNotified = true; }
+    setTimeout(() => save(), 8000);
+  } else if (cloudFailNotified) { cloudFailNotified = false; toast('Tudo salvo online de novo.'); }
+}
 
 /* ---------- Autenticação ---------- */
 async function hashPw(pw, salt) {
@@ -629,7 +723,7 @@ function shell(app, user, route, v) {
           <div class="who"><b>${esc(user.nome)}</b><span>${user.papel === 'admin' ? 'Administrador' : 'Funcionário'}</span></div>
           <button class="btn ghost icon-btn" id="logout" title="Sair">${ico('logout')}</button>
         </div>
-        <div class="sync ${REMOTE ? 'on' : ''}">${REMOTE ? 'Sincronizado online' : 'Salvo só neste navegador'}</div>
+        <div class="sync ${ONLINE() ? 'on' : ''}">${ONLINE() ? 'Sincronizado online' : 'Salvo só neste navegador'}</div>
       </div>
     </aside>
     <div class="overlay" id="overlay"></div>
@@ -695,8 +789,20 @@ function viewSetup(app) {
       <div class="field"><label>Senha</label><input name="senha" type="password" required autocomplete="new-password" placeholder="mínimo 6 caracteres"></div>
       <div class="field"><label>Confirmar senha</label><input name="senha2" type="password" required autocomplete="new-password"></div>
       <button class="btn primary">Criar conta e entrar</button>
-      <div class="auth-foot">${REMOTE ? 'Os dados ficam salvos com segurança no banco de dados online.' : 'Os dados ficam salvos neste navegador.'}</div>
+      <label class="btn" style="cursor:pointer;justify-content:center">${ico('upload')}Já tenho um backup: importar<input type="file" id="imp0" accept="application/json,.json" hidden></label>
+      <div class="auth-foot">${ONLINE() ? 'Os dados ficam salvos com segurança no banco de dados online.' : 'Os dados ficam salvos neste navegador.'}</div>
     </form></div></div>`;
+  $('#imp0').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data.settings || !Array.isArray(data.users) || !Array.isArray(data.clients)) throw new Error();
+      if (!data.users.some(u => u.hash && u.salt)) throw new Error('sem-senha');
+      await api.importData(data);
+      render(); toast(`Backup importado: ${data.clients.length} cliente(s). Entre com seu usuário e senha de sempre.`);
+    } catch (err) { toast(err.message === 'sem-senha' ? 'Este backup não tem os usuários. Crie o administrador e importe em Configurações.' : 'Arquivo de backup inválido.', true); }
+    e.target.value = '';
+  };
   $('#f').onsubmit = async e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -1481,7 +1587,7 @@ function viewConfig() {
           <button type="button" class="btn" id="notif">${ico('bell')}Ativar notificação no computador</button>
           <button type="button" class="btn" id="test-wa">${ico('whats')}Testar no meu WhatsApp</button>
           <button class="btn primary">${ico('check')}Salvar configurações</button></div></div>
-      <div class="card card-pad rise"><div class="section-title"><span class="n">4</span><div><h3>Backup dos dados</h3><p>${REMOTE ? 'Os dados estão no banco online. Um backup extra de vez em quando é sempre bom.' : 'Os dados ficam neste navegador. Faça backups com frequência.'}</p></div></div>
+      <div class="card card-pad rise"><div class="section-title"><span class="n">4</span><div><h3>Backup dos dados</h3><p>${ONLINE() ? 'Os dados estão no banco online. Um backup extra de vez em quando é sempre bom.' : 'Os dados ficam neste navegador. Faça backups com frequência.'}</p></div></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="exp">${ico('download')}Exportar backup</button>
         <label class="btn" style="cursor:pointer">${ico('upload')}Importar backup<input type="file" id="imp" accept="application/json" hidden></label>
         <button type="button" class="btn danger" id="reset">${ico('trash')}Apagar todos os clientes</button></div></div>
@@ -1523,8 +1629,15 @@ function viewConfig() {
           else toast('O navegador não permitiu notificações.', true);
         } catch (e) { toast('Este navegador não suporta notificações.', true); }
       };
-      $('#exp').onclick = () => {
-        const blob = new Blob([JSON.stringify({ ...db, users: db.users.map(({ salt, hash, ...u }) => (REMOTE ? u : { ...u, salt, hash })) }, null, 2)], { type: 'application/json' });
+      $('#exp').onclick = async () => {
+        const json = JSON.stringify({ ...db, users: db.users.map(({ salt, hash, ...u }) => (REMOTE ? u : { ...u, salt, hash })) }, null, 2);
+        if (CLOUD) {
+          const dl = await window.claude.use('downloads').catch(() => null);
+          if (!dl) return toast('Este aparelho não permite baixar o backup aqui.', true);
+          try { await dl.save({ filename: `backup-${todayISO()}.json`, data: json }); toast('Backup exportado.'); } catch (e) { toast('O backup não foi salvo.', true); }
+          return;
+        }
+        const blob = new Blob([json], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = `backup-${todayISO()}.json`; a.click();
         URL.revokeObjectURL(a.href); toast('Backup exportado.');
@@ -1555,9 +1668,14 @@ function viewConfig() {
 
 (async function boot() {
   $('#app').innerHTML = `<div class="boot"><div class="brand-mark">${LOGO_SVG}</div><span>Carregando…</span></div>`;
-  try { await api.init(); }
+  try {
+    if (!REMOTE && !inClaude() && /claude/i.test(location.hostname)) for (let i = 0; i < 20 && !inClaude(); i++) await new Promise(r => setTimeout(r, 100));
+    if (!REMOTE && inClaude()) { $('#app').querySelector('span').textContent = 'Conectando ao banco online…'; await cloudInit(); }
+    await api.init();
+  }
   catch (e) {
-    $('#app').innerHTML = `<div class="boot"><div class="card card-pad" style="max-width:460px;text-align:center"><h3 class="serif" style="font-weight:400;font-size:22px">Não foi possível conectar</h3><p class="muted">${esc(friendly(e))}</p><button class="btn primary" onclick="location.reload()">Tentar novamente</button></div></div>`;
+    $('#app').innerHTML = `<div class="boot"><div class="card card-pad" style="max-width:460px;text-align:center"><h3 class="serif" style="font-weight:400;font-size:22px">Não foi possível conectar</h3><p class="muted">${esc(friendly(e))}</p><button class="btn primary" id="retry">Tentar novamente</button></div></div>`;
+    $('#retry').onclick = () => boot();
     return;
   }
   render();
