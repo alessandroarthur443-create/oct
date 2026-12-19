@@ -1,0 +1,132 @@
+/* =================== TEMA NEON FUTURISTA (prévia) =================== */
+:root {
+  --bg: #07040f; --bg-2: #160c2c; --surface: #0f0920;
+  --ink: #f3eeff; --ink-2: #bdb1dc; --ink-3: #8478a6;
+  --line: rgba(168, 85, 247, .24); --line-2: rgba(168, 85, 247, .12);
+  --accent: #b8ff2e; --accent-2: #b8ff2e; --accent-soft: rgba(184, 255, 46, .12);
+  --navy: #c084fc; --info: #d8b4fe; --info-soft: rgba(168, 85, 247, .16);
+  --ok: #8dff6a; --ok-soft: rgba(141, 255, 106, .12);
+  --warn: #ffcf5c; --warn-soft: rgba(255, 207, 92, .12);
+  --bad: #ff5c8a; --bad-soft: rgba(255, 92, 138, .14);
+  --shadow: 0 0 0 1px rgba(168, 85, 247, .08), 0 18px 40px -24px rgba(124, 58, 237, .7);
+  --shadow-lg: 0 30px 80px -20px rgba(124, 58, 237, .55);
+  --neon: #a855f7; --neon-2: #d946ef; --lime: #b8ff2e;
+  --glow: 0 0 18px rgba(168, 85, 247, .55), 0 0 2px rgba(216, 180, 254, .9);
+  --glow-lime: 0 0 18px rgba(184, 255, 46, .5), 0 0 2px rgba(220, 255, 150, .9);
+  --serif: "Orbitron", "Sora", system-ui, sans-serif;
+}
+html { color-scheme: dark; }
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(900px 520px at 8% -8%, rgba(124, 58, 237, .38), transparent 60%),
+    radial-gradient(800px 480px at 105% 0%, rgba(217, 70, 239, .18), transparent 60%),
+    radial-gradient(700px 500px at 60% 120%, rgba(184, 255, 46, .10), transparent 60%),
+    linear-gradient(rgba(168, 85, 247, .055) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(168, 85, 247, .055) 1px, transparent 1px) 0 0 / 44px 44px,
+    #07040f;
+  background-attachment: fixed;
+}
+::selection { background: rgba(184, 255, 46, .35); color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(168, 85, 247, .35); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Títulos com fonte futurista */
+.page-head h1, .brand-name, .auth-card h2, .auth-art h1, .modal header h3, .kpi .k-value, .cx-val b, .section-title h3 {
+  font-family: "Orbitron", "Sora", sans-serif; letter-spacing: .02em;
+}
+.page-head h1 { font-size: 26px; font-weight: 700; text-transform: uppercase; background: linear-gradient(90deg, #fff, #d8b4fe 60%, #b8ff2e); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 30px rgba(168, 85, 247, .35); }
+.page-head .sub { color: var(--ink-3); letter-spacing: .04em; }
+.kpi .k-value { font-size: 24px; font-weight: 700; }
+.nav-label, .k-label, th { letter-spacing: .14em !important; }
+.brand-name small { color: #b8ff2e; text-shadow: 0 0 10px rgba(184, 255, 46, .6); }
+
+/* Estrutura */
+.sidebar { background: rgba(9, 5, 20, .78); backdrop-filter: blur(14px); border-right: 1px solid rgba(168, 85, 247, .28); box-shadow: 1px 0 30px -10px rgba(168, 85, 247, .45); }
+.topbar { background: rgba(7, 4, 15, .62) !important; backdrop-filter: blur(14px); border-bottom: 1px solid rgba(168, 85, 247, .25); }
+.nav a { color: var(--ink-2); }
+.nav a:hover { background: rgba(168, 85, 247, .10); color: #fff; }
+.nav a.active { background: linear-gradient(90deg, rgba(124, 58, 237, .85), rgba(217, 70, 239, .55)); color: #fff; box-shadow: var(--glow); border: 1px solid rgba(216, 180, 254, .5); }
+.nav a.active svg { filter: drop-shadow(0 0 6px #fff); }
+.me { background: rgba(168, 85, 247, .08); border: 1px solid var(--line); }
+.brand-mark { box-shadow: 0 0 22px rgba(168, 85, 247, .6), 0 0 0 1px rgba(216, 180, 254, .35); }
+
+/* Cartões de vidro com borda neon */
+.card, .cob-card, .auth-stat, .modal, .memo {
+  background: linear-gradient(180deg, rgba(28, 15, 56, .72), rgba(12, 7, 26, .78)) !important;
+  border: 1px solid rgba(168, 85, 247, .26) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 20px 50px -30px rgba(124, 58, 237, .9);
+}
+.card:hover, .cob-card:hover { border-color: rgba(184, 255, 46, .45) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 0 26px -6px rgba(184, 255, 46, .35); }
+.kpi .k-ico, .section-title .n, .empty .e-ico { background: rgba(168, 85, 247, .16) !important; color: #e9d5ff !important; box-shadow: 0 0 12px rgba(168, 85, 247, .35); }
+.kpi.feature { background: linear-gradient(135deg, #6d28d9, #a855f7 55%, #d946ef) !important; border: 1px solid rgba(233, 213, 255, .5) !important; box-shadow: 0 0 30px rgba(168, 85, 247, .55), inset 0 0 40px rgba(255, 255, 255, .08); }
+.kpi.feature .k-value { text-shadow: 0 0 18px rgba(255, 255, 255, .55); }
+.kpi.danger { background: linear-gradient(135deg, #be123c, #ff3d7f) !important; box-shadow: 0 0 26px rgba(255, 61, 127, .45); }
+.cob-card { border-top: 3px solid var(--neon) !important; }
+.cob-card.atrasada { border-top-color: #ff5c8a !important; box-shadow: 0 -6px 22px -12px rgba(255, 92, 138, .7); }
+.cob-card.paga { border-top-color: #b8ff2e !important; }
+
+/* Botões */
+.btn { background: rgba(255, 255, 255, .04); border-color: rgba(168, 85, 247, .35); color: var(--ink); }
+.btn:hover { background: rgba(168, 85, 247, .14); border-color: rgba(216, 180, 254, .6); }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.primary { background: linear-gradient(135deg, #7c3aed, #c026d3) !important; border: 1px solid rgba(233, 213, 255, .45); color: #fff; box-shadow: 0 0 20px rgba(168, 85, 247, .55); }
+.btn.primary:hover { box-shadow: 0 0 32px rgba(217, 70, 239, .8) !important; }
+.btn.gold, .btn.ok { background: linear-gradient(135deg, #d4ff5c, #9dff00) !important; color: #0b0618 !important; border: none; box-shadow: var(--glow-lime); }
+.btn.gold:hover, .btn.ok:hover { box-shadow: 0 0 30px rgba(184, 255, 46, .8) !important; }
+.btn.wa-solid { box-shadow: 0 0 20px rgba(37, 211, 102, .55); }
+.btn.danger { background: rgba(255, 92, 138, .12); color: #ff8fb0; border-color: rgba(255, 92, 138, .4); }
+
+/* Campos */
+input, select, textarea, .search input, .cb-date input { background: rgba(255, 255, 255, .035) !important; border-color: rgba(168, 85, 247, .3) !important; color: var(--ink) !important; }
+input::placeholder, textarea::placeholder { color: #6f6491; }
+input:focus, select:focus, textarea:focus { border-color: #b8ff2e !important; box-shadow: 0 0 0 3px rgba(184, 255, 46, .15), 0 0 16px rgba(184, 255, 46, .25) !important; background: rgba(255, 255, 255, .05) !important; }
+input[type=date]::-webkit-calendar-picker-indicator { filter: invert(1) hue-rotate(200deg); }
+.plan, .day span { background: rgba(255, 255, 255, .03) !important; border-color: rgba(168, 85, 247, .3) !important; }
+.plan.selected { background: rgba(184, 255, 46, .07) !important; border-color: #b8ff2e !important; box-shadow: var(--glow-lime) !important; }
+.day input:checked + span { background: linear-gradient(135deg, #7c3aed, #c026d3) !important; color: #fff; box-shadow: var(--glow); }
+.switch span { background: rgba(255, 255, 255, .12); }
+
+/* Abas, tabelas, selos */
+.tabs { background: rgba(255, 255, 255, .04); border: 1px solid var(--line); }
+.tabs button { color: var(--ink-2); }
+.tabs button.active { background: linear-gradient(135deg, rgba(124, 58, 237, .9), rgba(192, 38, 211, .8)); color: #fff; box-shadow: var(--glow); }
+th { color: #a99cc9 !important; }
+tbody tr:hover, tfoot td { background: rgba(168, 85, 247, .08) !important; }
+td, th { border-color: rgba(168, 85, 247, .14) !important; }
+.badge { border: 1px solid currentColor; background: transparent !important; text-shadow: 0 0 8px currentColor; }
+.b-dark { color: #e9d5ff; }
+.progress, .h-bar { background: rgba(255, 255, 255, .07) !important; }
+.progress i { background: linear-gradient(90deg, #a855f7, #b8ff2e) !important; box-shadow: 0 0 10px rgba(184, 255, 46, .6); }
+.avatar { background: rgba(184, 255, 46, .12) !important; color: #b8ff2e !important; box-shadow: 0 0 12px rgba(184, 255, 46, .3); }
+
+/* Caixa no topo */
+.caixa { background: rgba(124, 58, 237, .12) !important; border: 1px solid rgba(168, 85, 247, .45) !important; box-shadow: 0 0 22px -6px rgba(168, 85, 247, .6); }
+.cx-mode { background: transparent !important; color: #d8b4fe !important; border-color: rgba(216, 180, 254, .5) !important; }
+.cx-val b { color: #fff; text-shadow: 0 0 14px rgba(184, 255, 46, .45); }
+.cx-val b.neg { color: #ff5c8a; text-shadow: 0 0 14px rgba(255, 92, 138, .55); }
+
+/* Tela de entrar */
+.auth-art { background: transparent !important; }
+.auth-form { background: rgba(9, 5, 20, .72) !important; backdrop-filter: blur(14px); border-left: 1px solid rgba(168, 85, 247, .3); }
+.auth-art h1 em { color: #b8ff2e; text-shadow: 0 0 22px rgba(184, 255, 46, .6); }
+.auth-art .orb.o1 { background: radial-gradient(circle at 30% 30%, #e9d5ff, #a855f7 45%, transparent 70%) !important; opacity: .55; filter: blur(2px); }
+.auth-art .orb.o2 { background: radial-gradient(circle at 30% 30%, #f0ffd0, #b8ff2e 45%, transparent 70%) !important; opacity: .35; }
+.auth-art .orb.o3 { background: radial-gradient(circle at 30% 30%, #fbcfe8, #d946ef 45%, transparent 70%) !important; opacity: .5; }
+.auth-art .mono { color: rgba(168, 85, 247, .25) !important; filter: drop-shadow(0 0 12px rgba(168, 85, 247, .6)); }
+
+/* Modais, avisos, toasts */
+.modal-bg { background: rgba(3, 1, 8, .7) !important; backdrop-filter: blur(6px); }
+.toast { background: rgba(15, 9, 32, .95) !important; border: 1px solid rgba(184, 255, 46, .4); box-shadow: var(--glow-lime); }
+.memo.good { border-color: rgba(184, 255, 46, .55) !important; } .memo.bad { border-color: rgba(255, 92, 138, .6) !important; }
+.memo.good .memo-title { color: #b8ff2e; } .memo.bad .memo-title { color: #ff8fb0; }
+.msg-preview { background: rgba(184, 255, 46, .07) !important; border: 1px solid rgba(184, 255, 46, .3); }
+code { background: rgba(168, 85, 247, .16) !important; color: #e9d5ff !important; }
+.notice { background: rgba(168, 85, 247, .1) !important; border: 1px solid var(--line); color: var(--ink-2); }
+.sync.on::before { background: #b8ff2e !important; box-shadow: 0 0 10px #b8ff2e !important; }
+.overlay { background: rgba(3, 1, 8, .6); }
+.boot { background: transparent; color: var(--ink-2); }
+.t-ok { color: #b8ff2e !important; text-shadow: 0 0 10px rgba(184, 255, 46, .5); } .t-bad { color: #ff5c8a !important; } .t-warn { color: #ffcf5c !important; }
+.cc-link { color: #d8b4fe !important; }
